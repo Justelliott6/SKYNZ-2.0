@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
-import toast from 'react-hot-toast';
+import CreatorStage, { creatorAccents, stageKeys } from '../components/CreatorStage';
+
+const api = process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000');
 
 const validLink = (v) => { try { const u=new URL(v); return ['https:','http:'].includes(u.protocol)?u.href:''; } catch { return ''; } };
 const mediaLink = (v) => { try {
@@ -12,7 +14,7 @@ const mediaLink = (v) => { try {
   if(u.hostname==='open.spotify.com'&&/^\/(track|playlist|album|episode)\//.test(u.pathname))return 'https://open.spotify.com/embed'+u.pathname;
   return '';
 } catch {return '';} };
-const accents={emerald:'#39d99a',cyan:'#37b9ed',amber:'#f3b657',rose:'#f07b99'};
+
 function CreatorPlayer({ source, number }) {
   const [playing, setPlaying] = useState(false);
   const provider = new URL(source).hostname === 'open.spotify.com' ? 'Spotify' : 'YouTube';
@@ -40,46 +42,45 @@ const PublicCreatorPage = () => {
   const [socket, setSocket] = useState(null);
 
   useEffect(() => {
-    fetchPage();
-    const disconnect = initializeSocket();
-    return () => disconnect && disconnect();
-  }, [handle]);
+    const controller = new AbortController();
+    let connection;
+    setPage(null);
+    setMessages([]);
+    setSocket(null);
+    setIsLoading(true);
 
-  const fetchPage = async () => {
-    try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/pages/${handle}`);
-      if (!response.ok) throw new Error('Page not found');
-
-      const data = await response.json();
-      setPage(data);
-
-      if (data.count_page_views) await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/analytics/view`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pageId: data.id })
-      });
-    } catch (error) {
-      toast.error('Page not found');
-      console.error(error);
-    } finally {
-      setIsLoading(false);
+    async function loadPage() {
+      try {
+        const response = await fetch(`${api}/api/pages/${encodeURIComponent(handle)}`, { signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        setPage(data);
+        connection = io(api);
+        connection.on('connect', () => connection.emit('join_page', handle));
+        connection.on('new_message', message => setMessages(current => [...current.slice(-99), message]));
+        setSocket(connection);
+        if (data.count_page_views) {
+          fetch(`${api}/api/analytics/view`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pageId: data.id }),
+            signal: controller.signal
+          }).catch(() => {});
+        }
+      } catch {
+        // The error state also covers an unreachable public page.
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
     }
-  };
 
-  const initializeSocket = () => {
-    const newSocket = io(process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000'));
-    newSocket.on('connect', () => {
-      newSocket.emit('join_page', handle);
-    });
-
-    newSocket.on('new_message', (data) => {
-      setMessages(prev => [...prev, data]);
-    });
-
-    setSocket(newSocket);
-
-    return () => newSocket.disconnect();
-  };
+    loadPage();
+    return () => {
+      controller.abort();
+      connection?.disconnect();
+    };
+  }, [handle]);
 
   const handleSendMessage = (e) => {
     e.preventDefault();
@@ -103,7 +104,7 @@ const PublicCreatorPage = () => {
     );
   }
 
-  if (!page) {
+  if (!page || page.handle !== handle) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-black via-purple-900 to-black flex items-center justify-center">
         <p className="text-gray-400">Page not found</p>
@@ -112,16 +113,76 @@ const PublicCreatorPage = () => {
   }
 
   const nftShowcase = validLink(page.social_links?.nft);
-  const socialLinks = Object.entries(page.social_links || {}).filter(([name, url]) => name !== 'nft' && validLink(url));
+  const socialLinks = Object.entries(page.social_links || {}).filter(([name, url]) => name !== 'nft' && !stageKeys.includes(name) && validLink(url));
+
+  const community = (
+    <div className="bg-gradient-to-br from-slate-900 to-black border border-slate-700 rounded-xl p-6 flex flex-col h-fit">
+            <h3 className="text-white text-lg font-bold mb-4">Live Chat</h3>
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto mb-4 space-y-3 max-h-96">
+              {messages.length === 0 ? (
+                <p className="text-gray-400 text-sm">No messages yet. Be the first!</p>
+              ) : (
+                messages.map((msg, idx) => (
+                  <div key={idx} className="bg-black/50 rounded-lg p-3">
+                    <p className="text-cyan-400 text-sm font-semibold">{msg.username}</p>
+                    <p className="text-gray-300 text-sm">{msg.message}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Message Input */}
+            <form onSubmit={handleSendMessage} className="space-y-2">
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                aria-label="Chat display name"
+                maxLength={100}
+                placeholder="Your name"
+                className="w-full bg-black/50 border border-purple-500/30 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-cyan-400 transition"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  aria-label="Chat message"
+                  maxLength={1000}
+                  placeholder="Say something..."
+                  className="flex-1 bg-black/50 border border-purple-500/30 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-cyan-400 transition"
+                />
+                <button
+                  type="submit"
+                  className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition font-semibold text-sm"
+                >
+                  Send
+                </button>
+              </div>
+            </form>
+          </div>
+  );
+
+  if (page.use_custom_layout) {
+    const sources = [page.embed_url, page.second_embed_url].map(mediaLink).filter(Boolean);
+    const players = (spotify) => sources
+      .filter(source => (new URL(source).hostname === 'open.spotify.com') === spotify)
+      .map((source, index) => <CreatorPlayer key={`${page.id}-${index}-${source}`} source={source} number={index + 1} />);
+    const music = players(true);
+    const video = players(false);
+    return <CreatorStage page={page} music={music.length ? music : null} video={video.length ? video : null} community={community} />;
+  }
 
   return (
-    <div className="min-h-screen bg-[#080e14] text-white p-4 md:p-8" style={{borderTop:`6px solid ${accents[page.theme]||accents.emerald}`}}>
+    <div className="min-h-screen bg-[#080e14] text-white p-4 md:p-8" style={{borderTop:`6px solid ${creatorAccents[page.theme]||creatorAccents.emerald}`}}>
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Header */}
-            <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
+            <div className="bg-gradient-to-br from-slate-900 to-black border border-slate-700 rounded-xl p-6">
               <h1 className="text-white text-3xl font-bold mb-2">{page.title}</h1>
               <p className="text-gray-400 mb-4">@{page.handle}</p>
               <p className="text-gray-300">{page.description}</p>
@@ -163,50 +224,7 @@ const PublicCreatorPage = () => {
             )}
           </div>
 
-          {/* Live Chat Sidebar */}
-          <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6 flex flex-col h-fit">
-            <h3 className="text-white text-lg font-bold mb-4">Live Chat</h3>
-
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto mb-4 space-y-3 max-h-96">
-              {messages.length === 0 ? (
-                <p className="text-gray-400 text-sm">No messages yet. Be the first!</p>
-              ) : (
-                messages.map((msg, idx) => (
-                  <div key={idx} className="bg-black/50 rounded-lg p-3">
-                    <p className="text-cyan-400 text-sm font-semibold">{msg.username}</p>
-                    <p className="text-gray-300 text-sm">{msg.message}</p>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Message Input */}
-            <form onSubmit={handleSendMessage} className="space-y-2">
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Your name"
-                className="w-full bg-black/50 border border-purple-500/30 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-cyan-400 transition"
-              />
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Say something..."
-                  className="flex-1 bg-black/50 border border-purple-500/30 rounded-lg px-3 py-2 text-white placeholder-gray-500 text-sm focus:outline-none focus:border-cyan-400 transition"
-                />
-                <button
-                  type="submit"
-                  className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition font-semibold text-sm"
-                >
-                  Send
-                </button>
-              </div>
-            </form>
-          </div>
+          {community}
         </div>
       </div>
     </div>

@@ -20,7 +20,7 @@ Use the supplied Elliott Palmer SKYNZ reference image (`image(5).webp`, 1536 × 
 
 ## Creator workspace and publishing
 
-Keep the existing local Creator Control Center as the signed-in workspace. Use the published page renderer for the follower preview so both use the same public layout, themes, and content. The public page receives published content. Editing controls, analytics, stream credentials, and private Lippy conversations stay in the creator workspace.
+Keep the existing local Creator Control Center as the signed-in workspace. The custom preview and follower view share the template renderer. The public page receives published content. Editing controls, analytics, stream credentials, and private Lippy conversations stay in the creator workspace.
 
 New pages start as private drafts. Creators publish explicitly. Preserve the existing public handle and URL when a creator upgrades or redesigns. Enforce verified customization permissions on the server.
 
@@ -38,4 +38,6 @@ Reuse the approved SKYNZ logos and rabbit artwork. Use Elliott Palmer’s suppli
 
 ## Release status
 
-This file records the approved design. The existing release branch includes private drafts, public creator routes, and NFT showcase links. The visual template, free palette changes, verified tier, follower-facing Lippy, and wallet connection require implementation and deployment.
+The release branch includes private drafts, free page highlights, and the custom follower layout. Set `SKYNZ_VERIFIED_CREATOR_EMAILS` on the server to a comma-separated list of approved account addresses to grant access to the custom layout. The account address is never returned by the public page route. Creator-supplied links can connect the page to a photo gallery, store, newsletter, supported media, or NFT showcase. Remote hero artwork is fetched from the creator-selected source by the visitor’s browser.
+
+Follower-facing Lippy, wallet connection, and production deployment are pending.

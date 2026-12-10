@@ -36,6 +36,8 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) throw new Error('Set a unique JWT_SECRET of at least 32 characters in backend/.env');
 
 const hostedAdultAuth = configureAdultAuth(app, pool, JWT_SECRET);
+const verifiedCreatorEmails = (process.env.SKYNZ_VERIFIED_CREATOR_EMAILS || '')
+  .split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
 
 // ==================== AUTHENTICATION ROUTES ====================
 
@@ -165,8 +167,10 @@ const verifyToken = (req, res, next) => {
 app.get('/api/creator/profile', verifyToken, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, handle, bio, avatar_url, created_at FROM creators WHERE id = $1',
-      [req.creatorId]
+      `SELECT id, name, handle, bio, avatar_url, created_at,
+        LOWER(email) = ANY($2::text[]) AS custom_layout_available
+       FROM creators WHERE id = $1`,
+      [req.creatorId, verifiedCreatorEmails]
     );
 
     if (result.rows.length === 0) {
@@ -221,7 +225,8 @@ const normalizePageInput = (body) => {
     affiliate_link: String(body.affiliate_link || '').slice(0,500),
     social_links: links,
     is_published: body.is_published ?? null,
-    theme: ['emerald','cyan','amber','rose'].includes(body.theme) ? body.theme : 'emerald'
+    use_custom_layout: typeof body.use_custom_layout === 'boolean' ? body.use_custom_layout : null,
+    theme: ['emerald','cyan','purple','amber','rose'].includes(body.theme) ? body.theme : 'emerald'
   };
 };
 
@@ -233,10 +238,13 @@ app.post('/api/pages', verifyToken, async (req,res) => {
     const p=normalizePageInput(req.body);
     if (!p || !p.title || !/^[a-z0-9_-]{2,50}$/.test(p.handle)) return res.status(400).json({error:'Valid title and handle required'});
     const result=await pool.query(
-      `INSERT INTO pages (id,creator_id,title,handle,description,platforms,embed_url,second_embed_url,affiliate_link,social_links,theme,is_published,created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12, TRUE),NOW()) RETURNING *`,
-      [uuidv4(),req.creatorId,p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,p.is_published]
+      `INSERT INTO pages (id,creator_id,title,handle,description,platforms,embed_url,second_embed_url,affiliate_link,social_links,theme,is_published,use_custom_layout,created_at)
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12, TRUE),
+         COALESCE($13, FALSE) AND LOWER(email) = ANY($14::text[]), NOW()
+       FROM creators WHERE id = $2 RETURNING *`,
+      [uuidv4(),req.creatorId,p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,p.is_published,p.use_custom_layout,verifiedCreatorEmails]
     );
+    if (!result.rowCount) return res.status(404).json({error:'Creator not found'});
     res.status(201).json({success:true,page:result.rows[0]});
   } catch(error) {
     console.error('Page creation error:',error);
@@ -272,8 +280,12 @@ app.get('/api/pages/id/:pageId',verifyToken,async(req,res)=>{
 app.get('/api/pages/:handle', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, title, handle, description, platforms, embed_url, second_embed_url, affiliate_link, social_links, theme, created_at FROM pages WHERE handle = $1 AND is_published',
-      [req.params.handle]
+      `SELECT p.id, p.title, p.handle, p.description, p.platforms, p.embed_url, p.second_embed_url,
+        p.affiliate_link, p.social_links, p.theme, p.created_at,
+        p.use_custom_layout AND LOWER(c.email) = ANY($2::text[]) AS use_custom_layout
+       FROM pages p JOIN creators c ON c.id = p.creator_id
+       WHERE p.handle = $1 AND p.is_published`,
+      [req.params.handle, verifiedCreatorEmails]
     );
 
     if (result.rows.length === 0) {
@@ -294,9 +306,12 @@ app.put('/api/pages/:pageId',verifyToken,async(req,res)=>{
     if (!p || !p.title || !/^[a-z0-9_-]{2,50}$/.test(p.handle)) return res.status(400).json({error:'Valid title and handle required'});
     const result=await pool.query(
       `UPDATE pages SET title=$1,handle=$2,description=$3,platforms=$4,embed_url=$5,
-       second_embed_url=$6,affiliate_link=$7,social_links=$8,theme=$9,is_published=COALESCE($12, is_published),updated_at=NOW()
+       second_embed_url=$6,affiliate_link=$7,social_links=$8,theme=$9,is_published=COALESCE($12, is_published),
+       use_custom_layout=COALESCE($13, use_custom_layout) AND EXISTS (
+         SELECT 1 FROM creators WHERE id=$11 AND LOWER(email) = ANY($14::text[])
+       ),updated_at=NOW()
        WHERE id=$10 AND creator_id=$11 RETURNING *`,
-      [p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,req.params.pageId,req.creatorId,p.is_published]
+      [p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,req.params.pageId,req.creatorId,p.is_published,p.use_custom_layout,verifiedCreatorEmails]
     );
     if(!result.rows.length)return res.status(404).json({error:'Page not found'});
     res.json(result.rows[0]);
