@@ -95,6 +95,9 @@ const PublicCreatorPage = () => {
     );
   }
 
+  const nftShowcase = validLink(page.social_links?.nft);
+  const socialLinks = Object.entries(page.social_links || {}).filter(([name, url]) => name !== 'nft' && validLink(url));
+
   return (
     <div className="min-h-screen bg-[#080e14] text-white p-4 md:p-8" style={{borderTop:`6px solid ${accents[page.theme]||accents.emerald}`}}>
       <div className="max-w-7xl mx-auto">
@@ -114,14 +117,22 @@ const PublicCreatorPage = () => {
                 <iframe title={'Creator player '+(i+1)} src={mediaLink(url)} width="100%" height="300" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
               </div>
             ))}
-            {/* Verified creator-supplied links */}
-            {page.social_links && Object.entries(page.social_links).some(([,url])=>validLink(url)) && (
+            {socialLinks.length > 0 && (
               <div className="rounded-xl border border-slate-700 bg-slate-900 p-6">
                 <h3 className="font-bold mb-4">Find me online</h3>
-                <div className="flex flex-wrap gap-3">{Object.entries(page.social_links).filter(([,url])=>validLink(url)).map(([name,url])=>(
+                <div className="flex flex-wrap gap-3">{socialLinks.map(([name,url])=>(
                   <a key={name} href={validLink(url)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-600 px-4 py-2 capitalize hover:border-emerald-400">{name}</a>
                 ))}</div>
               </div>
+            )}
+
+            {nftShowcase && (
+              <section className="rounded-xl border border-slate-700 bg-slate-900 p-6">
+                <h2 className="font-bold mb-4">NFT showcase</h2>
+                <a href={nftShowcase} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg border border-slate-600 px-4 py-2 hover:border-emerald-400">
+                  View NFT showcase
+                </a>
+              </section>
             )}
 
             {/* Support Link */}

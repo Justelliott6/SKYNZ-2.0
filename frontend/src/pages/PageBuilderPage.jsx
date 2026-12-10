@@ -65,6 +65,7 @@ export default function PageBuilderPage() {
             <Field label="Page title"><input required maxLength={120} className={inputStyle} value={data.title} onChange={e=>set('title',e.target.value)} placeholder="Your artist or creator name"/></Field>
             <Field label="Creator handle"><input required pattern="[a-zA-Z0-9_-]+" maxLength={50} className={inputStyle} value={data.handle} onChange={e=>set('handle',e.target.value)} placeholder="yourname"/></Field>
             <Field label="About your page"><textarea rows={5} maxLength={1500} className={inputStyle} value={data.description||''} onChange={e=>set('description',e.target.value)} placeholder="Tell visitors what you create"/></Field>
+            <Field label="NFT showcase link"><input type="url" maxLength={500} className={inputStyle} value={data.social_links?.nft||''} onChange={e=>set('social_links',{...data.social_links,nft:e.target.value})} placeholder="https://..."/></Field>
             <Field label="Support / affiliate link"><input type="url" className={inputStyle} value={data.affiliate_link||''} onChange={e=>set('affiliate_link',e.target.value)} placeholder="https://..."/></Field>
           </section>}
           {tab==='media'&&<section><p className="text-slate-400 text-sm mb-4">Paste Spotify or YouTube links. Supported links appear in the live preview.</p>
@@ -81,6 +82,7 @@ export default function PageBuilderPage() {
             <div className="p-6"><div className="text-xs font-bold tracking-[.25em]" style={{color:accent}}>SKYNZ CREATOR</div><h2 className="text-3xl font-extrabold mt-3 break-words">{data.title||'Your creator name'}</h2><p className="text-slate-400 mt-1">@{data.handle||'your-handle'}</p><p className="mt-4 text-slate-300 whitespace-pre-wrap break-words">{data.description||'Your creator story appears here.'}</p>
               {[data.embed_url,data.second_embed_url].filter(Boolean).map((link,i)=>embedURL(link)?<iframe key={i} title={'Creator media '+(i+1)} src={embedURL(link)} className="w-full mt-5 rounded-xl bg-slate-900" style={{height:230}} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/>:<div key={i} className="mt-4 text-amber-300 text-sm">Player {i+1}: enter a supported Spotify or YouTube URL.</div>)}
               <div className="flex flex-wrap gap-2 mt-5">{Object.entries(data.social_links||{}).filter(([p,url])=>PLATFORMS.includes(p)&&safeURL(url)).map(([p,url])=><a key={p} href={safeURL(url)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-sm capitalize">{p}</a>)}</div>
+              {safeURL(data.social_links?.nft) && <a href={safeURL(data.social_links.nft)} target="_blank" rel="noopener noreferrer" className="inline-block mt-5 rounded-lg border border-slate-600 px-4 py-2">View NFT showcase</a>}
               {safeURL(data.affiliate_link)&&<a href={safeURL(data.affiliate_link)} target="_blank" rel="noopener noreferrer" className="block mt-5 text-center rounded-xl py-3 font-bold text-slate-950" style={{background:accent}}>Support this creator</a>}
             </div>
           </div>
