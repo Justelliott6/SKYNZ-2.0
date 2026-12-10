@@ -24,6 +24,12 @@ Keep the existing local Creator Control Center as the signed-in workspace. Use t
 
 New pages start as private drafts. Creators publish explicitly. Preserve the existing public handle and URL when a creator upgrades or redesigns. Enforce verified customization permissions on the server.
 
+## Account data
+
+Email is the only personal account information SKYNZ may retain. Use email-based sign-in and keep password hashes, legal names, phone numbers, profile metadata, visitor analytics, and chat history out of persistent account storage. Use internal identifiers for authorization. A creator's chosen public handle, artwork, links, and page content are the content they ask SKYNZ to host. Treat these as creator content and keep drafts private. Keep provider-side data handling explicit when selecting hosting and authentication services.
+
+The current build still uses password hashes, account names and handles, and persistent chat. The email-only rule is a launch requirement and is not implemented in this build.
+
 ## Release status
 
 This file records the approved design. The existing release branch includes private drafts, public creator routes, and NFT showcase links. The visual template, free palette changes, verified tier, follower-facing Lippy, and wallet connection require implementation and deployment.
