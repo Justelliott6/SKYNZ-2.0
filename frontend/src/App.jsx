@@ -1,3 +1,4 @@
+import AdultAccessPage from './pages/AdultAccessPage';
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -34,8 +35,8 @@ function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/login" element={<AdultAccessPage localPage={<LoginPage />} />} />
+        <Route path="/register" element={<AdultAccessPage localPage={<RegisterPage />} />} />
         <Route path="/creator/:handle" element={<PublicCreatorPage />} />
 
         {/* Protected Routes */}

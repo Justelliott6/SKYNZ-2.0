@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { configureAdultAuth } from './adult-auth.js';
 import { createServer } from 'http';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
@@ -34,10 +35,13 @@ const pool = new pg.Pool({
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) throw new Error('Set a unique JWT_SECRET of at least 32 characters in backend/.env');
 
+const hostedAdultAuth = configureAdultAuth(app, pool, JWT_SECRET);
+
 // ==================== AUTHENTICATION ROUTES ====================
 
 // Register Creator
 app.post('/api/auth/register', async (req, res) => {
+  if (hostedAdultAuth) return res.status(410).json({ error: 'Use email sign-in.' });
   try {
     const { email, password, name, handle } = req.body;
     
@@ -87,6 +91,7 @@ app.post('/api/auth/register', async (req, res) => {
 
 // Login Creator
 app.post('/api/auth/login', async (req, res) => {
+  if (hostedAdultAuth) return res.status(410).json({ error: 'Use email sign-in.' });
   try {
     const { email, password } = req.body;
 
@@ -143,6 +148,10 @@ const verifyToken = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    if (!decoded.id || (hostedAdultAuth && decoded.purpose !== 'adult-account') ||
+        (!hostedAdultAuth && decoded.purpose && decoded.purpose !== 'adult-account')) {
+      return res.status(401).json({ error: 'Invalid account session' });
+    }
     req.creatorId = decoded.id;
     next();
   } catch (error) {
@@ -174,7 +183,8 @@ app.get('/api/creator/profile', verifyToken, async (req, res) => {
 // Update Creator Profile
 app.put('/api/creator/profile', verifyToken, async (req, res) => {
   try {
-    const { name, bio, avatar_url } = req.body;
+    const { name } = req.body;
+    const { bio, avatar_url } = hostedAdultAuth ? {} : req.body;
 
     const result = await pool.query(
       `UPDATE creators 
@@ -270,7 +280,7 @@ app.get('/api/pages/:handle', async (req, res) => {
       return res.status(404).json({ error: 'Page not found' });
     }
 
-    res.json({ ...result.rows[0], count_page_views: process.env.ENABLE_PAGE_VIEW_COUNTS === 'true' });
+    res.json({ ...result.rows[0], count_page_views: !hostedAdultAuth && process.env.ENABLE_PAGE_VIEW_COUNTS === 'true' });
   } catch (error) {
     console.error('Page fetch error:', error);
     res.status(500).json({ error: 'Failed to fetch page' });
@@ -334,7 +344,7 @@ app.get('/api/analytics/:pageId', verifyToken, async (req, res) => {
 
 // Record page view; creator_id must be populated to satisfy analytics schema.
 app.post('/api/analytics/view', async (req,res)=>{
-  if (process.env.ENABLE_PAGE_VIEW_COUNTS !== 'true') return res.sendStatus(204);
+  if (hostedAdultAuth || process.env.ENABLE_PAGE_VIEW_COUNTS !== 'true') return res.sendStatus(204);
   try {
     const pageId=String(req.body.pageId||'');
     if(!/^[0-9a-f-]{36}$/i.test(pageId))return res.status(400).json({error:'Invalid page ID'});
@@ -384,12 +394,12 @@ io.on('connection', (socket) => {
       const messageId = uuidv4();
 
       // Save to database
-      const result = await pool.query(
-        `INSERT INTO chat_messages (id, page_handle, username, message, created_at)
+      const query = hostedAdultAuth
+        ? 'SELECT id FROM pages WHERE handle = $1 AND is_published'
+        : `INSERT INTO chat_messages (id, page_handle, username, message, created_at)
          SELECT $1, handle, $3, $4, NOW() FROM pages WHERE handle = $2 AND is_published
-         RETURNING id`,
-        [messageId, pageHandle, username, message]
-      );
+         RETURNING id`;
+      const result = await pool.query(query, hostedAdultAuth ? [pageHandle] : [messageId, pageHandle, username, message]);
 
       if (!result.rowCount) return;
 

@@ -30,7 +30,11 @@ SKYNZ accounts are for adults age 18 and older. Require a name and email at sign
 
 Use email-based sign-in and internal identifiers for authentication and authorization. Retain the 18+ result without storing birth dates, identity document images or numbers, selfies, phone numbers, visitor analytics, or chat history in SKYNZ. Choose an age-verification method that can return an eligibility result and document any data it handles. A creator's chosen public handle, artwork, links, and page content are the content they ask SKYNZ to host. Keep drafts private.
 
-The current build still uses password hashes and persistent chat. Adult verification and these data retention requirements need implementation before launch.
+Hosted signup uses one-time email codes and Stripe Identity. Hosted chat is relayed without storing messages, and hosted visitor analytics are disabled. Existing local installations can still use their original login. The hosted providers and delivery domain need configuration and live verification before launch.
+
+## Brand assets
+
+Reuse the approved SKYNZ logos and rabbit artwork. Use the rabbit for small optional Easter eggs alongside normal navigation and accessible controls.
 
 ## Release status
 
