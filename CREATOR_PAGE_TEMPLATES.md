@@ -24,11 +24,13 @@ Keep the existing local Creator Control Center as the signed-in workspace. Use t
 
 New pages start as private drafts. Creators publish explicitly. Preserve the existing public handle and URL when a creator upgrades or redesigns. Enforce verified customization permissions on the server.
 
-## Account data
+## Account data and age eligibility
 
-Email is the only personal account information SKYNZ may retain. Use email-based sign-in and keep password hashes, legal names, phone numbers, profile metadata, visitor analytics, and chat history out of persistent account storage. Use internal identifiers for authorization. A creator's chosen public handle, artwork, links, and page content are the content they ask SKYNZ to host. Treat these as creator content and keep drafts private. Keep provider-side data handling explicit when selecting hosting and authentication services.
+SKYNZ accounts are for adults age 18 and older. Require a name and email at signup and verify 18+ eligibility before activating the account. Retain the name, email, and 18+ verification result. Keep the verification result, account name, and email private. A creator can choose a separate public display name.
 
-The current build still uses password hashes, account names and handles, and persistent chat. The email-only rule is a launch requirement and is not implemented in this build.
+Use email-based sign-in and internal identifiers for authentication and authorization. Retain the 18+ result without storing birth dates, identity document images or numbers, selfies, phone numbers, visitor analytics, or chat history in SKYNZ. Choose an age-verification method that can return an eligibility result and document any data it handles. A creator's chosen public handle, artwork, links, and page content are the content they ask SKYNZ to host. Keep drafts private.
+
+The current build still uses password hashes and persistent chat. Adult verification and these data retention requirements need implementation before launch.
 
 ## Release status
 
