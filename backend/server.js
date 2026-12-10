@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { createServer } from 'http';
+import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import pg from 'pg';
 import jwt from 'jsonwebtoken';
@@ -427,6 +428,17 @@ app.post('/api/badges/mint',verifyToken,(_req,res)=>{
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date() });
 });
+
+if (process.env.SERVE_FRONTEND === 'true') {
+  const frontendBuild = fileURLToPath(new URL('../frontend/build/', import.meta.url));
+  const frontendIndex = fileURLToPath(new URL('../frontend/build/index.html', import.meta.url));
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found' }));
+  app.use(express.static(frontendBuild));
+  app.get('*', (req, res, next) => {
+    if (!req.accepts('html')) return next();
+    res.sendFile(frontendIndex);
+  });
+}
 
 // ==================== ERROR HANDLING ====================
 

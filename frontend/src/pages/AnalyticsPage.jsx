@@ -38,7 +38,7 @@ const AnalyticsPage = () => {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/analytics/${pageId}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/analytics/${pageId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 

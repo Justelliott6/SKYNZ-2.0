@@ -30,14 +30,14 @@ const PublicCreatorPage = () => {
 
   const fetchPage = async () => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/pages/${handle}`);
+      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/pages/${handle}`);
       if (!response.ok) throw new Error('Page not found');
 
       const data = await response.json();
       setPage(data);
 
       // Record page view
-      await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:3000'}/api/analytics/view`, {
+      await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/analytics/view`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pageId: data.id })
@@ -51,7 +51,7 @@ const PublicCreatorPage = () => {
   };
 
   const initializeSocket = () => {
-    const newSocket = io(process.env.REACT_APP_API_URL || 'http://localhost:3000');
+    const newSocket = io(process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000'));
     newSocket.on('connect', () => {
       newSocket.emit('join_page', handle);
     });

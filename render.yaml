@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: skynz-creator-platform
+    runtime: node
+    plan: starter
+    buildCommand: npm --prefix backend install --omit=dev && npm --prefix frontend install --include=dev && npm --prefix frontend run build
+    startCommand: node backend/initialize-hosted-db.js && node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skynz-creator-db
+          property: connectionString
+
+databases:
+  - name: skynz-creator-db
+    plan: basic-256mb
+    ipAllowList: []

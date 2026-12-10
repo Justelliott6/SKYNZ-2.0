@@ -15,7 +15,7 @@ const DashboardPage = () => {
 
   const fetchPages = async () => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/pages`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/pages`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -35,7 +35,7 @@ const DashboardPage = () => {
     if (!window.confirm('Are you sure you want to delete this page?')) return;
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/pages/${pageId}`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/pages/${pageId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

@@ -17,7 +17,7 @@ const CreatorProfilePage = () => {
 
   const fetchProfile = async () => {
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/creator/profile`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/creator/profile`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
@@ -47,7 +47,7 @@ const CreatorProfilePage = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/creator/profile`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/creator/profile`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
