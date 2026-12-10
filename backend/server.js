@@ -194,6 +194,9 @@ app.put('/api/creator/profile', verifyToken, async (req, res) => {
 // Creator-page configuration upgrade. Run backend/creator_page_upgrade.sql once before use.
 const normalizePageInput = (body) => {
   const social = body.social_links && typeof body.social_links === 'object' && !Array.isArray(body.social_links) ? body.social_links : {};
+  if (body.is_published !== undefined && typeof body.is_published !== 'boolean') {
+    return null;
+  }
   const links = Object.fromEntries(Object.entries(social).filter(([k,v]) =>
     /^[a-z_]{2,30}$/.test(k) && typeof v === 'string' && v.length <= 500 &&
     (v === '' || /^https?:\/\//i.test(v))
@@ -207,6 +210,7 @@ const normalizePageInput = (body) => {
     second_embed_url: String(body.second_embed_url || '').slice(0,500),
     affiliate_link: String(body.affiliate_link || '').slice(0,500),
     social_links: links,
+    is_published: body.is_published ?? null,
     theme: ['emerald','cyan','amber','rose'].includes(body.theme) ? body.theme : 'emerald'
   };
 };
@@ -217,11 +221,11 @@ const normalizePageInput = (body) => {
 app.post('/api/pages', verifyToken, async (req,res) => {
   try {
     const p=normalizePageInput(req.body);
-    if (!p.title || !/^[a-z0-9_-]{2,50}$/.test(p.handle)) return res.status(400).json({error:'Valid title and handle required'});
+    if (!p || !p.title || !/^[a-z0-9_-]{2,50}$/.test(p.handle)) return res.status(400).json({error:'Valid title and handle required'});
     const result=await pool.query(
-      `INSERT INTO pages (id,creator_id,title,handle,description,platforms,embed_url,second_embed_url,affiliate_link,social_links,theme,created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW()) RETURNING *`,
-      [uuidv4(),req.creatorId,p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme]
+      `INSERT INTO pages (id,creator_id,title,handle,description,platforms,embed_url,second_embed_url,affiliate_link,social_links,theme,is_published,created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,COALESCE($12, TRUE),NOW()) RETURNING *`,
+      [uuidv4(),req.creatorId,p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,p.is_published]
     );
     res.status(201).json({success:true,page:result.rows[0]});
   } catch(error) {
@@ -258,7 +262,7 @@ app.get('/api/pages/id/:pageId',verifyToken,async(req,res)=>{
 app.get('/api/pages/:handle', async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, title, handle, description, platforms, embed_url, second_embed_url, affiliate_link, social_links, theme, created_at FROM pages WHERE handle = $1',
+      'SELECT id, title, handle, description, platforms, embed_url, second_embed_url, affiliate_link, social_links, theme, created_at FROM pages WHERE handle = $1 AND is_published',
       [req.params.handle]
     );
 
@@ -266,7 +270,7 @@ app.get('/api/pages/:handle', async (req, res) => {
       return res.status(404).json({ error: 'Page not found' });
     }
 
-    res.json(result.rows[0]);
+    res.json({ ...result.rows[0], count_page_views: process.env.ENABLE_PAGE_VIEW_COUNTS === 'true' });
   } catch (error) {
     console.error('Page fetch error:', error);
     res.status(500).json({ error: 'Failed to fetch page' });
@@ -277,12 +281,12 @@ app.get('/api/pages/:handle', async (req, res) => {
 app.put('/api/pages/:pageId',verifyToken,async(req,res)=>{
   try {
     const p=normalizePageInput(req.body);
-    if (!p.title || !/^[a-z0-9_-]{2,50}$/.test(p.handle)) return res.status(400).json({error:'Valid title and handle required'});
+    if (!p || !p.title || !/^[a-z0-9_-]{2,50}$/.test(p.handle)) return res.status(400).json({error:'Valid title and handle required'});
     const result=await pool.query(
       `UPDATE pages SET title=$1,handle=$2,description=$3,platforms=$4,embed_url=$5,
-       second_embed_url=$6,affiliate_link=$7,social_links=$8,theme=$9,updated_at=NOW()
+       second_embed_url=$6,affiliate_link=$7,social_links=$8,theme=$9,is_published=COALESCE($12, is_published),updated_at=NOW()
        WHERE id=$10 AND creator_id=$11 RETURNING *`,
-      [p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,req.params.pageId,req.creatorId]
+      [p.title,p.handle,p.description,JSON.stringify(p.platforms),p.embed_url,p.second_embed_url,p.affiliate_link,JSON.stringify(p.social_links),p.theme,req.params.pageId,req.creatorId,p.is_published]
     );
     if(!result.rows.length)return res.status(404).json({error:'Page not found'});
     res.json(result.rows[0]);
@@ -330,12 +334,13 @@ app.get('/api/analytics/:pageId', verifyToken, async (req, res) => {
 
 // Record page view; creator_id must be populated to satisfy analytics schema.
 app.post('/api/analytics/view', async (req,res)=>{
+  if (process.env.ENABLE_PAGE_VIEW_COUNTS !== 'true') return res.sendStatus(204);
   try {
     const pageId=String(req.body.pageId||'');
     if(!/^[0-9a-f-]{36}$/i.test(pageId))return res.status(400).json({error:'Invalid page ID'});
     const result=await pool.query(
       `INSERT INTO analytics (id,page_id,creator_id,event_type,created_at)
-       SELECT $1,p.id,p.creator_id,'page_view',NOW() FROM pages p WHERE p.id=$2 RETURNING id`,
+       SELECT $1,p.id,p.creator_id,'page_view',NOW() FROM pages p WHERE p.id=$2 AND p.is_published RETURNING id`,
       [uuidv4(),pageId]
     );
     if(!result.rows.length)return res.status(404).json({error:'Page not found'});
@@ -348,10 +353,19 @@ app.post('/api/analytics/view', async (req,res)=>{
 const activeSessions = new Map();
 
 io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
 
   // Join page chat room
-  socket.on('join_page', (pageHandle) => {
+  socket.on('join_page', async (pageHandle) => {
+    if (typeof pageHandle !== 'string' || !/^[a-z0-9_-]{2,50}$/.test(pageHandle)) return;
+    try {
+      const result = await pool.query('SELECT 1 FROM pages WHERE handle=$1 AND is_published', [pageHandle]);
+      if (!result.rowCount || !socket.connected) return;
+    } catch (error) {
+      console.error('Chat room lookup failed');
+      return;
+    }
+    const previousSession = activeSessions.get(socket.id);
+    if (previousSession) socket.leave(`page_${previousSession.pageHandle}`);
     socket.join(`page_${pageHandle}`);
     activeSessions.set(socket.id, { pageHandle, joinedAt: Date.now() });
     
@@ -364,15 +378,20 @@ io.on('connection', (socket) => {
   // Send chat message
   socket.on('send_message', async (data) => {
     try {
-      const { pageHandle, username, message } = data;
+      const { pageHandle, username, message } = data || {};
+      if (typeof pageHandle !== 'string' || typeof username !== 'string' || typeof message !== 'string') return;
+      if (!socket.rooms.has(`page_${pageHandle}`) || !username.trim() || !message.trim() || username.length > 100 || message.length > 1000) return;
       const messageId = uuidv4();
 
       // Save to database
-      await pool.query(
+      const result = await pool.query(
         `INSERT INTO chat_messages (id, page_handle, username, message, created_at)
-         VALUES ($1, $2, $3, $4, NOW())`,
+         SELECT $1, handle, $3, $4, NOW() FROM pages WHERE handle = $2 AND is_published
+         RETURNING id`,
         [messageId, pageHandle, username, message]
       );
+
+      if (!result.rowCount) return;
 
       // Broadcast to all users in this page
       io.to(`page_${pageHandle}`).emit('new_message', {
@@ -397,7 +416,6 @@ io.on('connection', (socket) => {
       });
       activeSessions.delete(socket.id);
     }
-    console.log('User disconnected:', socket.id);
   });
 });
 

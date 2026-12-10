@@ -113,13 +113,13 @@ const DashboardPage = () => {
                 <tbody>
                   {pages.map((page) => (
                     <tr key={page.id} className="border-b border-purple-500/20 hover:bg-purple-900/20 transition">
-                      <td className="px-6 py-4 text-white font-semibold">{page.title}</td>
+                      <td className="px-6 py-4 text-white font-semibold">{page.title}{page.is_published === false && <span className="ml-2 text-sm font-normal text-gray-400">Private draft</span>}</td>
                       <td className="px-6 py-4 text-gray-400">@{page.handle}</td>
                       <td className="px-6 py-4 text-gray-400">
                         {new Date(page.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 text-right flex justify-end gap-2">
-                        <a
+                        {page.is_published !== false && <a
                           href={`/creator/${page.handle}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -127,7 +127,7 @@ const DashboardPage = () => {
                           title="View Page"
                         >
                           <FiEye size={18} />
-                        </a>
+                        </a>}
                         <Link
                           to={`/page-builder/${page.id}`}
                           className="text-purple-400 hover:text-purple-300 transition"

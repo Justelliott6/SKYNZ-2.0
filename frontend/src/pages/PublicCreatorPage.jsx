@@ -13,6 +13,23 @@ const mediaLink = (v) => { try {
   return '';
 } catch {return '';} };
 const accents={emerald:'#39d99a',cyan:'#37b9ed',amber:'#f3b657',rose:'#f07b99'};
+function CreatorPlayer({ source, number }) {
+  const [playing, setPlaying] = useState(false);
+  const provider = new URL(source).hostname === 'open.spotify.com' ? 'Spotify' : 'YouTube';
+  return (
+    <div className="rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
+      {playing ? (
+        <iframe title={`Creator player ${number} on ${provider}`} src={source} width="100%" height="300"
+          referrerPolicy="no-referrer" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+      ) : (
+        <button type="button" onClick={() => setPlaying(true)} className="w-full px-6 py-5 text-left hover:bg-slate-800">
+          Load {provider} player {number}
+        </button>
+      )}
+    </div>
+  );
+}
+
 const PublicCreatorPage = () => {
   const { handle } = useParams();
   const [page, setPage] = useState(null);
@@ -36,8 +53,7 @@ const PublicCreatorPage = () => {
       const data = await response.json();
       setPage(data);
 
-      // Record page view
-      await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/analytics/view`, {
+      if (data.count_page_views) await fetch(`${process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000')}/api/analytics/view`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pageId: data.id })
@@ -112,11 +128,10 @@ const PublicCreatorPage = () => {
             </div>
 
             {/* Supported media players */}
-            {[page.embed_url,page.second_embed_url].filter(Boolean).map((url,i)=>mediaLink(url)&&(
-              <div key={i} className="rounded-xl overflow-hidden border border-slate-700 bg-slate-900">
-                <iframe title={'Creator player '+(i+1)} src={mediaLink(url)} width="100%" height="300" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-              </div>
-            ))}
+            {[page.embed_url, page.second_embed_url].map((url, index) => {
+              const source = mediaLink(url);
+              return source && <CreatorPlayer key={`${page.id}-${index}-${source}`} source={source} number={index + 1} />;
+            })}
             {socialLinks.length > 0 && (
               <div className="rounded-xl border border-slate-700 bg-slate-900 p-6">
                 <h3 className="font-bold mb-4">Find me online</h3>

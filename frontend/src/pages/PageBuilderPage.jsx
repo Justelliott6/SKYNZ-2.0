@@ -5,7 +5,7 @@ import useAuthStore from '../store/authStore';
 
 const API = process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? window.location.origin : 'http://localhost:3000');
 const PLATFORMS = ['spotify','youtube','facebook','instagram','tiktok','twitch','soundcloud','discord','website'];
-const initial = {title:'',handle:'',description:'',platforms:[],embed_url:'',affiliate_link:'',social_links:{},theme:'emerald',second_embed_url:''};
+const initial = {is_published:false,title:'',handle:'',description:'',platforms:[],embed_url:'',affiliate_link:'',social_links:{},theme:'emerald',second_embed_url:''};
 const colors = {emerald:'#39d99a',cyan:'#37b9ed',amber:'#f3b657',rose:'#f07b99'};
 const safeURL = (value) => { try { const u = new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
 const embedURL = (value) => {
@@ -23,17 +23,19 @@ const Field=({label,children})=><label className="block text-sm text-slate-300 m
 const inputStyle='w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-emerald-400';
 export default function PageBuilderPage() {
   const {pageId}=useParams(), navigate=useNavigate(), {token}=useAuthStore();
-  const [data,setData]=useState(initial),[loading,setLoading]=useState(Boolean(pageId)),[saving,setSaving]=useState(false),[tab,setTab]=useState('identity');
+  const [data,setData]=useState(initial),[loading,setLoading]=useState(Boolean(pageId)),[loadError,setLoadError]=useState(''),[saving,setSaving]=useState(false),[tab,setTab]=useState('identity');
   const set=(key,value)=>setData(d=>({...d,[key]:value}));
   useEffect(()=>{
-    if(!pageId) return;
+    setLoadError('');
+    setLoading(Boolean(pageId));
+    if(!pageId) { setData(initial); return; }
     let live=true;
     (async()=>{try {
       const r=await fetch(API+'/api/pages/id/'+encodeURIComponent(pageId),{headers:{Authorization:'Bearer '+token}});
       if(!r.ok) throw new Error('Unable to load your page');
       const p=await r.json();
       if(live) setData({...initial,...p,social_links:p.social_links||{},platforms:p.platforms||[]});
-    } catch(e){if(live) toast.error(e.message);} finally {if(live) setLoading(false);} })();
+    } catch(e){if(live) setLoadError(e.message);} finally {if(live) setLoading(false);} })();
     return ()=>{live=false};
   },[pageId,token]);
   const save=async(e)=>{
@@ -46,12 +48,13 @@ export default function PageBuilderPage() {
       });
       const body=await r.json().catch(()=>({}));
       if(!r.ok) throw new Error(body.error||'Could not save creator page');
-      toast.success('Creator page saved');
+      toast.success(data.is_published ? 'Creator page published' : 'Private draft saved');
       navigate('/dashboard');
     }catch(e){toast.error(e.message);}finally{setSaving(false);}
   };
   const accent=colors[data.theme]||colors.emerald;
   if(loading)return <main className="min-h-screen bg-slate-950 text-white p-10">Loading creator page…</main>;
+  if(loadError)return <main className="min-h-screen bg-slate-950 text-white p-10"><p role="alert">{loadError}</p><button type="button" onClick={()=>navigate('/dashboard')} className="mt-4 underline">Return to dashboard</button></main>;
   return <main className="min-h-screen bg-[#080e14] text-white px-4 py-7 md:px-8">
     <div className="max-w-[1450px] mx-auto">
       <header className="flex flex-wrap items-center justify-between gap-4 mb-7">
@@ -74,7 +77,11 @@ export default function PageBuilderPage() {
           </section>}
           {tab==='social'&&<section><p className="text-slate-400 text-sm mb-4">Only links you enter will appear on the published page.</p>{PLATFORMS.map(p=><Field key={p} label={p[0].toUpperCase()+p.slice(1)}><input type="url" className={inputStyle} value={data.social_links?.[p]||''} onChange={e=>set('social_links',{...data.social_links,[p]:e.target.value})} placeholder={'https://'+p+'.com/...'} /></Field>)}</section>}
           {tab==='design'&&<section><p className="text-slate-300 mb-4">Accent color</p><div className="flex flex-wrap gap-3">{Object.entries(colors).map(([name,color])=><button key={name} type="button" aria-label={name} aria-pressed={data.theme===name} onClick={()=>set('theme',name)} style={{borderColor:data.theme===name?color:'#475569'}} className="rounded-xl border-2 px-4 py-3 capitalize" ><span style={{background:color}} className="inline-block w-3 h-3 rounded-full mr-2"/>{name}</button>)}</div></section>}
-          <div className="flex flex-wrap gap-3 pt-5 border-t border-slate-800 mt-6"><button disabled={saving} type="submit" className="rounded-xl px-6 py-3 font-bold text-slate-950 disabled:opacity-50" style={{background:accent}}>{saving?'Saving…':pageId?'Save changes':'Create page'}</button><button type="button" onClick={()=>navigate('/dashboard')} className="rounded-xl border border-slate-600 px-5 py-3">Cancel</button></div>
+          <label className="mt-5 flex items-center gap-3 text-sm text-slate-200">
+            <input type="checkbox" checked={data.is_published} onChange={event=>set('is_published',event.target.checked)} />
+            Publish this page so anyone with the link can view it
+          </label>
+          <div className="flex flex-wrap gap-3 pt-5 border-t border-slate-800 mt-6"><button disabled={saving} type="submit" className="rounded-xl px-6 py-3 font-bold text-slate-950 disabled:opacity-50" style={{background:accent}}>{saving?'Saving…':data.is_published?'Publish page':'Save private draft'}</button><button type="button" onClick={()=>navigate('/dashboard')} className="rounded-xl border border-slate-600 px-5 py-3">Cancel</button></div>
         </form>
         <aside className="lg:sticky lg:top-5"><div className="text-xs tracking-widest text-slate-400 mb-3">LIVE PREVIEW · UPDATES AS YOU TYPE</div>
           <div className="rounded-2xl overflow-hidden border border-slate-700 bg-[#0d1520] shadow-2xl">
@@ -86,7 +93,7 @@ export default function PageBuilderPage() {
               {safeURL(data.affiliate_link)&&<a href={safeURL(data.affiliate_link)} target="_blank" rel="noopener noreferrer" className="block mt-5 text-center rounded-xl py-3 font-bold text-slate-950" style={{background:accent}}>Support this creator</a>}
             </div>
           </div>
-          <p className="text-slate-500 text-xs mt-3">Preview only. Save to update the published page. Streaming and minting are separate future integrations.</p>
+          <p className="text-slate-500 text-xs mt-3">Only published pages are publicly visible.</p>
         </aside>
       </div>
     </div>
