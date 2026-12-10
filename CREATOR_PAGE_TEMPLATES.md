@@ -34,7 +34,7 @@ Hosted signup uses one-time email codes and Stripe Identity. Hosted chat is rela
 
 ## Brand assets
 
-Reuse the approved SKYNZ logos and rabbit artwork. Use the rabbit for small optional Easter eggs alongside normal navigation and accessible controls.
+Reuse the approved SKYNZ logos and rabbit artwork. Use Elliott Palmer’s supplied purple rabbit with raised arms inside the glowing ring for the Easter egg. The web asset is bundled as `frontend/public/skynz-rabbit.webp`. Use it alongside normal navigation and accessible controls.
 
 ## Release status
 

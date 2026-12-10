@@ -104,7 +104,7 @@ export default function AdultAccessPage({ localPage }) {
         )}
         <details className="mt-6">
           <summary className="w-fit cursor-pointer text-sm text-emerald-300">Rabbit Easter egg</summary>
-          <img src="/skynz-rabbit.webp" alt="The SKYNZ rabbit in a neon ring" width="180" height="120" className="mt-3 rounded-lg" />
+          <img src="/skynz-rabbit.webp" alt="The purple SKYNZ rabbit with raised arms inside a glowing ring" width="240" height="239" className="mt-3 rounded-lg" />
         </details>
       </section>
     </main>
