@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiLogOut, FiHome, FiUser, FiEdit, FiBarChart2 } from 'react-icons/fi';
+import { FiLogOut, FiHome, FiUser, FiEdit, FiBarChart2, FiFilm } from 'react-icons/fi';
 import useAuthStore from '../store/authStore';
 
 const Navigation = () => {
@@ -28,6 +28,10 @@ const Navigation = () => {
           <Link to="/dashboard" className="text-gray-300 hover:text-cyan-400 transition flex items-center gap-2">
             <FiHome size={18} />
             Dashboard
+          </Link>
+          <Link to="/video-studio" className="text-gray-300 hover:text-cyan-400 transition flex items-center gap-2">
+            <FiFilm size={18} />
+            Video Studio
           </Link>
           <Link to="/profile" className="text-gray-300 hover:text-cyan-400 transition flex items-center gap-2">
             <FiUser size={18} />
