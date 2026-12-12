@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 
@@ -79,7 +79,12 @@ export default function PageBuilderPage() {
     <div className="max-w-[1450px] mx-auto">
       <header className="flex flex-wrap items-center justify-between gap-4 mb-7">
         <div><div className="text-xs tracking-[.25em] text-emerald-400 font-bold">SKYNZ / CREATOR CONTROL CENTER</div><h1 className="text-3xl font-bold mt-2">{pageId?'Edit your creator page':'Build your creator page'}</h1><p className="text-slate-400 mt-1">Your page. Your vibe. Your stage.</p></div>
-        <div className="rounded-full border border-slate-700 px-4 py-2 text-sm text-slate-300">Ownership minting: not connected</div>
+        <div className="flex flex-wrap gap-3 items-center">
+          <Link to="/video-studio" className="inline-flex items-center justify-center rounded-xl bg-cyan-300 px-5 py-3 text-sm font-extrabold text-slate-950 hover:bg-cyan-200" aria-label="Open Offline Music Video Studio to animate silhouettes and your own dancing logo">
+            Open Offline Video Studio
+          </Link>
+          <div className="rounded-full border border-slate-700 px-4 py-2 text-sm text-slate-300">Ownership minting: not connected</div>
+        </div>
       </header>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <form onSubmit={save} className="rounded-2xl border border-slate-800 bg-[#101923] p-5 md:p-7">
