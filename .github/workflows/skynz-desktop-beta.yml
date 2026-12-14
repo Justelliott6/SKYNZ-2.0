@@ -20,6 +20,13 @@ jobs:
           ref: main
           path: desktop-beta/third_party/FGM-Shield
           persist-credentials: false
+      - name: Get recovered offline Music Video Studio source
+        uses: actions/checkout@v4
+        with:
+          repository: Justelliott6/SKYNZ-2.0
+          ref: feature/offline-video-studio-dancing-logo
+          path: desktop-beta/third_party/offline-video-studio
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,6 +39,27 @@ jobs:
           python -m pip install -r third_party/FGM-Shield/requirements.txt pyinstaller
           python -m PyInstaller --noconfirm --clean --onedir --name FGM-Shield --paths third_party/FGM-Shield --add-data "third_party/FGM-Shield/static:static" --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on python/fgm_launcher.py
           if (!(Test-Path "dist/FGM-Shield/FGM-Shield.exe")) { throw "FGM Shield binary missing" }
+      - name: Build recovered offline Music Video Studio
+        shell: pwsh
+        run: |
+          Push-Location third_party/offline-video-studio/frontend
+          try {
+            @'
+          import React from 'react';
+          import OfflineVideoStudio from './pages/OfflineVideoStudio';
+          export default function App() { return <OfflineVideoStudio />; }
+          '@ | Set-Content -Path src/App.jsx -Encoding UTF8
+            npm pkg set homepage=.
+            npm install --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw "Music Video Studio dependency installation failed" }
+            $env:CI = 'false'
+            npm run build
+            if ($LASTEXITCODE -ne 0) { throw "Music Video Studio React build failed" }
+          } finally { Pop-Location }
+          New-Item -ItemType Directory -Path build-assets/music-video-studio -Force | Out-Null
+          Copy-Item -Path third_party/offline-video-studio/frontend/build/* -Destination build-assets/music-video-studio -Recurse -Force
+          Copy-Item -Path build-assets/music-video-studio/index.html -Destination build-assets/music-video-studio/OPEN-SKYNZ.html -Force
+          if (!(Test-Path "build-assets/music-video-studio/OPEN-SKYNZ.html")) { throw "Music Video Studio app missing from installer assets" }
       - name: Install desktop build dependencies
         run: npm install --no-audit --no-fund
       - name: Validate JavaScript
