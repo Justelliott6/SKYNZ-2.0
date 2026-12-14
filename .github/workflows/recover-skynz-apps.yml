@@ -1,0 +1,90 @@
+name: Recover SKYNZ Creator App Folders
+on:
+  push:
+    branches: ['beta/desktop-suite-2026-12-14']
+    paths:
+      - '.github/workflows/recover-skynz-apps.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recover-apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Justelliott6/SKYNZ-2.0
+          ref: feature/offline-video-studio-dancing-logo
+          path: video-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Justelliott6/SKYNZ-2.0
+          ref: feature/personal-creator-apps
+          path: creator-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build real offline Music Video Studio
+        working-directory: video-source/frontend
+        shell: bash
+        run: |
+          cat > src/App.jsx <<'EOF'
+          import React from 'react';
+          import OfflineVideoStudio from './pages/OfflineVideoStudio';
+          export default function App() { return <OfflineVideoStudio />; }
+          EOF
+          npm pkg set homepage=.
+          npm install --no-audit --no-fund
+          CI=false npm run build
+          cp build/index.html build/OPEN-SKYNZ.html
+          cat > build/READ-ME.txt <<'EOF'
+          SKYNZ Offline Music Video Studio — recovered from existing SKYNZ code
+          Double-click OPEN-SKYNZ.html in Chrome or Edge.
+          Supports Dancing Logo, Silhouette, Normal, Comedy and Cartoon + Lights
+          using local images and music, plus WebM export.
+          No API key, paid credits or upload service. Test with your own assets.
+          This is a standalone build of the existing GitHub feature branch,
+          not a byte-for-byte archive of the older hosted SKYNZ-Studio.zip.
+          EOF
+          test -f build/static/js/*.js
+          test -f build/OPEN-SKYNZ.html
+          grep -q 'static/js/' build/OPEN-SKYNZ.html
+      - name: Prepare independent app folders
+        shell: bash
+        run: |
+          mkdir -p deliverable/SKYNZ-Offline-Music-Video-Studio
+          cp -R video-source/frontend/build/. deliverable/SKYNZ-Offline-Music-Video-Studio/
+          mkdir -p deliverable/SKYNZ-Legacy-Creator-Studio-Sources/components
+          cp creator-source/frontend/src/components/CreatorStudioShell.jsx deliverable/SKYNZ-Legacy-Creator-Studio-Sources/components/
+          cp creator-source/frontend/src/components/FloaterDesk.jsx deliverable/SKYNZ-Legacy-Creator-Studio-Sources/components/
+          cp creator-source/frontend/src/components/ShieldDesk.jsx deliverable/SKYNZ-Legacy-Creator-Studio-Sources/components/
+          cp creator-source/frontend/src/components/VideoVisualizer.jsx deliverable/SKYNZ-Legacy-Creator-Studio-Sources/components/
+          cp creator-source/frontend/src/pages/CreatorStudioPage.jsx deliverable/SKYNZ-Legacy-Creator-Studio-Sources/
+          cp creator-source/frontend/src/pages/StudioPreviewPage.jsx deliverable/SKYNZ-Legacy-Creator-Studio-Sources/
+          cp creator-source/CREATOR_STUDIO_STATUS.md deliverable/SKYNZ-Legacy-Creator-Studio-Sources/
+          cat > deliverable/SKYNZ-Legacy-Creator-Studio-Sources/READ-ME.txt <<'EOF'
+          Recovered existing SKYNZ creator tool source files.
+          These source components are NOT independent executables; they depend on the
+          original React frontend and, for protected functions, the backend.
+          Includes Shield Desk, Floater Desk, older Video Visualizer and Creator Studio.
+          The older music loop maker and visualizer are NOT part of the desktop beta.
+          No files from the original branch were modified.
+          EOF
+          (cd deliverable && zip -qr SKYNZ-Offline-Music-Video-Studio.zip SKYNZ-Offline-Music-Video-Studio)
+          (cd deliverable && zip -qr SKYNZ-Legacy-Creator-Studio-Sources.zip SKYNZ-Legacy-Creator-Studio-Sources)
+      - name: Upload actual offline app folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: SKYNZ-OFFLINE-VIDEO-STUDIO-RECOVERED
+          path: deliverable/SKYNZ-Offline-Music-Video-Studio.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload recovered creator sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: SKYNZ-CREATOR-STUDIO-SOURCES-RECOVERED
+          path: deliverable/SKYNZ-Legacy-Creator-Studio-Sources.zip
+          if-no-files-found: error
+          retention-days: 7
