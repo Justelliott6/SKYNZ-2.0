@@ -1,0 +1,4 @@
+# Never commit privately recovered app sources or compiled executables into the public SKYNZ repo.
+*
+!.gitignore
+!.gitkeep

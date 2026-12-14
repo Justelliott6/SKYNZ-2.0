@@ -7,12 +7,14 @@ const { spawn } = require('node:child_process');
 const LOOPBACK = 'http://127.0.0.1';
 let mainWindow;
 let fgmProcess;
+let affiliateProcess;
 let ollamaProcess;
 let quitting = false;
 const isFile = p => { try { return fs.statSync(p).isFile(); } catch { return false; } };
 const assetRoot = () => app.isPackaged ? process.resourcesPath : path.join(__dirname);
 const optional = (...parts) => path.join(assetRoot(), 'optional-apps', ...parts);
 const fgmExe = () => path.join(assetRoot(), 'FGM-Shield', 'FGM-Shield.exe');
+const affiliateExe = () => optional('affiliate-finder', 'Affiliate-Finder.exe');
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -117,11 +119,49 @@ async function launchFgm() {
   } catch (e) { return { ok: false, message: 'FGM Shield launch failed: ' + String(e.message).slice(0, 150) }; }
 }
 
+
+async function affiliateHealth() {
+  try {
+    const result = await readJson(LOOPBACK + ':8767/api/health', {}, 1200);
+    return result.ok === true && result.version === '0.1.0';
+  } catch { return false; }
+}
+
+async function launchAffiliate() {
+  if (await affiliateHealth()) { openLocalPage(LOOPBACK + ':8767', true); return {ok: true}; }
+  if (!isFile(affiliateExe())) {
+    return {ok: false, message: 'The recovered Affiliate Finder is not packaged in this build yet.'};
+  }
+  const dataDir = path.join(app.getPath('userData'), 'data', 'affiliate-finder');
+  fs.mkdirSync(dataDir, {recursive: true});
+  try {
+    affiliateProcess = spawn(affiliateExe(), ['--no-browser'], {
+      windowsHide: true, stdio: 'ignore',
+      env: {
+        ...process.env,
+        SKYNZ_AFFILIATE_PORT: '8767',
+        SKYNZ_AFFILIATE_DATA_DIR: dataDir
+      }
+    });
+    affiliateProcess.on('error', () => {});
+    for (let attempt = 0; attempt < 24; attempt++) {
+      await new Promise(r => setTimeout(r, 350));
+      if (await affiliateHealth()) {
+        openLocalPage(LOOPBACK + ':8767', true);
+        return {ok: true};
+      }
+    }
+    return {ok: false, message: 'Affiliate Finder could not start. Port 8767 may be occupied.'};
+  } catch {
+    return {ok: false, message: 'Affiliate Finder could not start.'};
+  }
+}
+
 function availableApps() {
   return {
     fgm: isFile(fgmExe()),
     video: isFile(optional('music-video-studio', 'OPEN-SKYNZ.html')),
-    affiliate: isFile(optional('affiliate-finder', 'index.html')) || isFile(optional('affiliate-finder', 'Affiliate-Finder.exe')),
+    affiliate: isFile(affiliateExe()),
     designer: isFile(optional('ai-designer', 'index.html')),
     mastering: isFile(optional('mastering-sfx', 'index.html')),
     obs: isFile(optional('obs-tools', 'index.html'))
@@ -136,22 +176,15 @@ ipcMain.handle('skynz:status', async () => ({
 
 ipcMain.handle('skynz:launch', async (_event, id) => {
   if (id === 'fgm') return launchFgm();
+  if (id === 'affiliate') return launchAffiliate();
   const map = {
     video: ['music-video-studio', 'OPEN-SKYNZ.html'],
-    affiliate: ['affiliate-finder', 'index.html'],
     designer: ['ai-designer', 'index.html'],
     mastering: ['mastering-sfx', 'index.html'],
     obs: ['obs-tools', 'index.html']
   };
   if (!Object.hasOwn(map, id)) return { ok: false, message: 'Unknown app.' };
   const [dir, file] = map[id];
-  if (id === 'affiliate' && !isFile(optional(dir, file))) {
-    const exe = optional(dir, 'Affiliate-Finder.exe');
-    if (isFile(exe)) {
-      try { const child = spawn(exe, [], { detached: true, stdio: 'ignore', windowsHide: false }); child.unref(); return { ok: true }; }
-      catch { return { ok: false, message: 'Affiliate Finder could not start.' }; }
-    }
-  }
   const target = optional(dir, file);
   if (!isFile(target)) return { ok: false, message: 'This existing app has not been added to the installer yet.' };
   openLocalPage(target);
@@ -194,5 +227,6 @@ app.on('before-quit', () => {
   if (quitting) return;
   quitting = true;
   try { fgmProcess?.kill(); } catch {}
+  try { affiliateProcess?.kill(); } catch {}
   try { ollamaProcess?.kill(); } catch {}
 });
