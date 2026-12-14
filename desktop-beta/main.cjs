@@ -1,0 +1,198 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const LOOPBACK = 'http://127.0.0.1';
+let mainWindow;
+let fgmProcess;
+let ollamaProcess;
+let quitting = false;
+const isFile = p => { try { return fs.statSync(p).isFile(); } catch { return false; } };
+const assetRoot = () => app.isPackaged ? process.resourcesPath : path.join(__dirname);
+const optional = (...parts) => path.join(assetRoot(), 'optional-apps', ...parts);
+const fgmExe = () => path.join(assetRoot(), 'FGM-Shield', 'FGM-Shield.exe');
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1190, height: 780, minWidth: 780, minHeight: 560,
+    backgroundColor: '#101722', title: 'SKYNZ — Creator Control Center',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      webSecurity: true
+    }
+  });
+  mainWindow.removeMenu();
+  mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+}
+
+async function readJson(url, init = {}, ms = 3000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+async function modelStatus() {
+  try {
+    const result = await readJson(LOOPBACK + ':11434/api/tags', {}, 1800);
+    const models = Array.isArray(result.models) ? result.models.map(m => m.name).filter(n => typeof n === 'string') : [];
+    const preferred = ['qwen2.5:3b', 'qwen3:4b'].find(m => models.includes(m));
+    return { ready: models.length > 0, runtime: true, models, selected: preferred || models[0] || null };
+  } catch {
+    return { ready: false, runtime: false, models: [], selected: null };
+  }
+}
+
+async function startExistingOllama() {
+  let status = await modelStatus();
+  if (status.runtime) return status;
+  // Never install, replace or update an existing Ollama installation.
+  const home = process.env.LOCALAPPDATA || '';
+  const programFiles = process.env.ProgramFiles || '';
+  const candidates = [
+    path.join(home, 'Programs', 'Ollama', 'ollama.exe'),
+    path.join(programFiles, 'Ollama', 'ollama.exe'),
+    optional('local-ai', 'ollama.exe')
+  ];
+  const executable = candidates.find(isFile);
+  if (!executable) return status;
+  try {
+    ollamaProcess = spawn(executable, ['serve'], {
+      windowsHide: true, stdio: 'ignore',
+      env: { ...process.env, OLLAMA_HOST: '127.0.0.1:11434' }
+    });
+    ollamaProcess.on('error', () => {});
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await new Promise(r => setTimeout(r, 450));
+      status = await modelStatus();
+      if (status.runtime) break;
+    }
+  } catch { /* Detection failure is reported in the Control Center. */ }
+  return status;
+}
+
+async function fgmHealth() {
+  try {
+    const result = await readJson(LOOPBACK + ':8090/api/health', {}, 1200);
+    return result.app === 'FGM Shield';
+  } catch { return false; }
+}
+
+function openLocalPage(urlOrFile, isUrl = false) {
+  const win = new BrowserWindow({
+    width: 1120, height: 790, minWidth: 680, minHeight: 500,
+    backgroundColor: '#111827', title: 'SKYNZ Creator App',
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true }
+  });
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  if (isUrl) win.loadURL(urlOrFile);
+  else win.loadFile(urlOrFile);
+}
+
+async function launchFgm() {
+  if (await fgmHealth()) { openLocalPage(LOOPBACK + ':8090', true); return { ok: true }; }
+  if (!isFile(fgmExe())) return { ok: false, message: 'FGM Shield executable is not included in this build.' };
+  const dbDir = path.join(app.getPath('userData'), 'data');
+  fs.mkdirSync(dbDir, { recursive: true });
+  try {
+    fgmProcess = spawn(fgmExe(), [], {
+      windowsHide: true, stdio: 'ignore',
+      env: { ...process.env, FGM_DB_PATH: path.join(dbDir, 'fgm_shield.db') }
+    });
+    fgmProcess.on('error', () => {});
+    for (let attempt = 0; attempt < 18; attempt++) {
+      await new Promise(r => setTimeout(r, 300));
+      if (await fgmHealth()) { openLocalPage(LOOPBACK + ':8090', true); return { ok: true }; }
+    }
+    return { ok: false, message: 'FGM Shield could not start. Port 8090 may already be occupied.' };
+  } catch (e) { return { ok: false, message: 'FGM Shield launch failed: ' + String(e.message).slice(0, 150) }; }
+}
+
+function availableApps() {
+  return {
+    fgm: isFile(fgmExe()),
+    video: isFile(optional('music-video-studio', 'OPEN-SKYNZ.html')),
+    affiliate: isFile(optional('affiliate-finder', 'index.html')) || isFile(optional('affiliate-finder', 'Affiliate-Finder.exe')),
+    designer: isFile(optional('ai-designer', 'index.html')),
+    mastering: isFile(optional('mastering-sfx', 'index.html')),
+    obs: isFile(optional('obs-tools', 'index.html'))
+  };
+}
+
+ipcMain.handle('skynz:status', async () => ({
+  model: await startExistingOllama(),
+  apps: availableApps(),
+  platform: 'future-integration'
+}));
+
+ipcMain.handle('skynz:launch', async (_event, id) => {
+  if (id === 'fgm') return launchFgm();
+  const map = {
+    video: ['music-video-studio', 'OPEN-SKYNZ.html'],
+    affiliate: ['affiliate-finder', 'index.html'],
+    designer: ['ai-designer', 'index.html'],
+    mastering: ['mastering-sfx', 'index.html'],
+    obs: ['obs-tools', 'index.html']
+  };
+  if (!Object.hasOwn(map, id)) return { ok: false, message: 'Unknown app.' };
+  const [dir, file] = map[id];
+  if (id === 'affiliate' && !isFile(optional(dir, file))) {
+    const exe = optional(dir, 'Affiliate-Finder.exe');
+    if (isFile(exe)) {
+      try { const child = spawn(exe, [], { detached: true, stdio: 'ignore', windowsHide: false }); child.unref(); return { ok: true }; }
+      catch { return { ok: false, message: 'Affiliate Finder could not start.' }; }
+    }
+  }
+  const target = optional(dir, file);
+  if (!isFile(target)) return { ok: false, message: 'This existing app has not been added to the installer yet.' };
+  openLocalPage(target);
+  return { ok: true };
+});
+
+ipcMain.handle('skynz:chat', async (_event, userMessage) => {
+  const prompt = typeof userMessage === 'string' ? userMessage.trim().slice(0, 3000) : '';
+  if (!prompt) return { ok: false, message: 'Type a message first.' };
+  const status = await modelStatus();
+  if (!status.ready) return { ok: false, message: 'No running local AI model detected. Existing Ollama models are found automatically.' };
+  try {
+    const data = await readJson(LOOPBACK + ':11434/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: status.selected, stream: false,
+        messages: [
+          { role: 'system', content: 'You are Lippy, the SKYNZ local creative assistant. Be concise, helpful and candid.' },
+          { role: 'user', content: prompt }
+        ]
+      })
+    }, 180000);
+    const content = data?.message?.content;
+    return typeof content === 'string' && content.trim()
+      ? { ok: true, answer: content, model: status.selected }
+      : { ok: false, message: 'The local model returned no answer.' };
+  } catch { return { ok: false, message: 'The local model did not respond. Try again.' }; }
+});
+
+ipcMain.handle('skynz:platform', () => ({
+  ok: false, message: 'Account login and blockchain minting will be connected when the SKYNZ platform is ready.'
+}));
+
+app.whenReady().then(() => {
+  createWindow();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+app.on('before-quit', () => {
+  if (quitting) return;
+  quitting = true;
+  try { fgmProcess?.kill(); } catch {}
+  try { ollamaProcess?.kill(); } catch {}
+});

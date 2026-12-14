@@ -1,0 +1,58 @@
+'use strict';
+const apps = [
+  { id:'fgm', symbol:'◈', name:'FGM Shield', detail:'Manage recurring costs and review renewal dates with private local storage.' },
+  { id:'affiliate', symbol:'◎', name:'Affiliate Finder', detail:'The existing SKYNZ Affiliate Intelligence app. Awaiting its original local files.' },
+  { id:'video', symbol:'▶', name:'Music Video Studio', detail:'Music video creation, dancing logos and silhouettes when the verified studio files are bundled.' },
+  { id:'designer', symbol:'✎', name:'AI Creator Designer', detail:'Creative artwork tools and design interface.' },
+  { id:'mastering', symbol:'♫', name:'Mastering & Sound FX', detail:'Audio enhancement and sound effects, without the unwanted DAW or visualizer.' },
+  { id:'obs', symbol:'▣', name:'OBS & Recording', detail:'Video and live-production integrations.' }
+];
+const $ = id => document.getElementById(id);
+function toast(message) { const t = $('toast'); t.textContent = message; t.classList.add('show'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => t.classList.remove('show'), 6500); }
+async function run(id) {
+  try { const result = await window.skynz.launch(id); if (!result?.ok) toast(result?.message || 'Unable to open this app.'); }
+  catch { toast('Unable to open this app.'); }
+}
+function renderCards(available) {
+  const wrap = $('cards'); wrap.replaceChildren();
+  for (const a of apps) {
+    const installed = Boolean(available[a.id]);
+    const card = document.createElement('article'); card.className = 'card';
+    const symbol = document.createElement('div'); symbol.className = 'app-icon'; symbol.textContent = a.symbol;
+    const heading = document.createElement('h3'); heading.textContent = a.name;
+    const detail = document.createElement('p'); detail.textContent = a.detail;
+    const foot = document.createElement('div'); foot.className = 'card-bottom';
+    const status = document.createElement('span'); status.className = installed ? 'state ready' : 'state';
+    status.textContent = installed ? '● INCLUDED' : 'NOT IN THIS BUILD';
+    const btn = document.createElement('button'); btn.type = 'button';
+    btn.textContent = installed ? 'Open app ↗' : 'Pending'; btn.disabled = !installed;
+    btn.addEventListener('click', () => run(a.id));
+    foot.append(status, btn); card.append(symbol, heading, detail, foot); wrap.append(card);
+  }
+  $('app-count').textContent = Object.values(available).filter(Boolean).length + ' of ' + apps.length;
+}
+async function refresh() {
+  $('refresh').disabled = true;
+  try {
+    const status = await window.skynz.status();
+    renderCards(status.apps || {});
+    const model = status.model;
+    $('model-status').textContent = model?.ready ? model.selected : (model?.runtime ? 'No model installed' : 'Not connected');
+    $('ai-pill').textContent = model?.ready ? '● CONNECTED · ' + model.selected : 'MODEL NOT READY';
+  } catch { toast('Could not check app status.'); }
+  finally { $('refresh').disabled = false; }
+}
+async function ask() {
+  const field = $('prompt'); const prompt = field.value.trim();
+  if (!prompt) return;
+  $('send').disabled = true; $('reply').textContent = 'Lippy is thinking locally…';
+  try {
+    const result = await window.skynz.chat(prompt);
+    $('reply').textContent = result.ok ? result.answer : result.message;
+  } catch { $('reply').textContent = 'The local model could not respond.'; }
+  finally { $('send').disabled = false; }
+}
+$('refresh').addEventListener('click', refresh);
+$('send').addEventListener('click', ask);
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+refresh();

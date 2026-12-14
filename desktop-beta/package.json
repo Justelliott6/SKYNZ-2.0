@@ -1,0 +1,62 @@
+{
+  "name": "skynz-desktop-beta",
+  "version": "0.1.0-beta.4",
+  "private": true,
+  "description": "SKYNZ local Windows beta Control Center",
+  "main": "main.cjs",
+  "author": "SKYNZ",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "site.skynz.desktop.beta",
+    "productName": "SKYNZ Desktop Beta",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "extraResources": [
+      {
+        "from": "dist/FGM-Shield",
+        "to": "FGM-Shield"
+      },
+      {
+        "from": "build-assets",
+        "to": "optional-apps"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "SKYNZ-Desktop-Beta-Setup-${version}.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SKYNZ"
+    }
+  }
+}
