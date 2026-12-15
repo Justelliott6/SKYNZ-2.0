@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const OBSWebSocket = require('obs-websocket-js').default;
 const obsClient = new OBSWebSocket();
 let obsConnected = false;
@@ -38,9 +38,14 @@ let affiliateProcess;
 let ollamaProcess;
 let quitting = false;
 const isFile = p => { try { return fs.statSync(p).isFile(); } catch { return false; } };
-const assetRoot = () => app.isPackaged ? process.resourcesPath : path.join(__dirname);
-const optional = (...parts) => path.join(assetRoot(), 'optional-apps', ...parts);
-const fgmExe = () => path.join(assetRoot(), 'FGM-Shield', 'FGM-Shield.exe');
+// electron-builder moves build-assets to resources/optional-apps in a packaged EXE.
+// In local development those files live under desktop-beta/build-assets instead.
+const optional = (...parts) => app.isPackaged
+  ? path.join(process.resourcesPath, 'optional-apps', ...parts)
+  : path.join(__dirname, 'build-assets', ...parts);
+const fgmExe = () => app.isPackaged
+  ? path.join(process.resourcesPath, 'FGM-Shield', 'FGM-Shield.exe')
+  : path.join(__dirname, 'dist', 'FGM-Shield', 'FGM-Shield.exe');
 const affiliateExe = () => optional('affiliate-finder', 'Affiliate-Finder.exe');
 
 function createWindow() {
@@ -213,7 +218,7 @@ async function fgmHealth() {
   } catch { return false; }
 }
 
-function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
+async function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
   const win = new BrowserWindow({
     width: 1120, height: 790, minWidth: 680, minHeight: 500,
     backgroundColor: '#111827', title: 'SKYNZ Creator App',
@@ -222,12 +227,19 @@ function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  if (isUrl) win.loadURL(urlOrFile);
-  else win.loadFile(urlOrFile);
+  try {
+    // Report success only after Electron has actually loaded the tool's window.
+    if (isUrl) await win.loadURL(urlOrFile);
+    else await win.loadFile(urlOrFile);
+    return { ok: true };
+  } catch {
+    if (!win.isDestroyed()) win.destroy();
+    return { ok: false, message: 'The tool was included but its window could not load. Please report this in Beta Feedback.' };
+  }
 }
 
 async function launchFgm() {
-  if (await fgmHealth()) { openLocalPage(LOOPBACK + ':8090', true); return { ok: true }; }
+  if (await fgmHealth()) return openLocalPage(LOOPBACK + ':8090', true);
   if (!isFile(fgmExe())) return { ok: false, message: 'FGM Shield executable is not included in this build.' };
   const dbDir = path.join(app.getPath('userData'), 'data');
   fs.mkdirSync(dbDir, { recursive: true });
@@ -239,7 +251,7 @@ async function launchFgm() {
     fgmProcess.on('error', () => {});
     for (let attempt = 0; attempt < 18; attempt++) {
       await new Promise(r => setTimeout(r, 300));
-      if (await fgmHealth()) { openLocalPage(LOOPBACK + ':8090', true); return { ok: true }; }
+      if (await fgmHealth()) return openLocalPage(LOOPBACK + ':8090', true);
     }
     return { ok: false, message: 'FGM Shield could not start. Port 8090 may already be occupied.' };
   } catch (e) { return { ok: false, message: 'FGM Shield launch failed: ' + String(e.message).slice(0, 150) }; }
@@ -254,7 +266,7 @@ async function affiliateHealth() {
 }
 
 async function launchAffiliate() {
-  if (await affiliateHealth()) { openLocalPage(LOOPBACK + ':8767', true); return {ok: true}; }
+  if (await affiliateHealth()) return openLocalPage(LOOPBACK + ':8767', true);
   if (!isFile(affiliateExe())) {
     return {ok: false, message: 'The recovered Affiliate Finder is not packaged in this build yet.'};
   }
@@ -273,8 +285,7 @@ async function launchAffiliate() {
     for (let attempt = 0; attempt < 24; attempt++) {
       await new Promise(r => setTimeout(r, 350));
       if (await affiliateHealth()) {
-        openLocalPage(LOOPBACK + ':8767', true);
-        return {ok: true};
+        return openLocalPage(LOOPBACK + ':8767', true);
       }
     }
     return {ok: false, message: 'Affiliate Finder could not start. Port 8767 may be occupied.'};
@@ -297,9 +308,11 @@ function availableApps() {
 ipcMain.handle('skynz:version', () => app.getVersion());
 
 ipcMain.handle('skynz:status', async () => ({
-  model: await ensureLocalAI(),
+  // App availability must not be held hostage by model discovery/startup.
+  // The offline model is initialized separately after the window opens.
   apps: availableApps(),
   obs: await obsStatus(),
+  model: await modelStatus(),
   platform: 'future-integration'
 }));
 
@@ -316,14 +329,23 @@ ipcMain.handle('skynz:launch', async (_event, id) => {
   const [dir, file] = map[id];
   const target = optional(dir, file);
   if (!isFile(target)) return { ok: false, message: 'This existing app has not been added to the installer yet.' };
-  openLocalPage(target, false, id === 'designer');
-  return { ok: true };
+  return openLocalPage(target, false, id === 'designer');
 });
 
 ipcMain.handle('skynz:obs-status', () => obsStatus());
 ipcMain.handle('skynz:obs-launch', async () => {
   const exe = obsExecutable();
   if (!exe) return { ok: false, message: 'Install OBS Studio to use the local recording and streaming controller.' };
+  // Never spawn a second OBS when it is already running, including in another
+  // signed-in Windows session. Preserve the user's current scenes and recording.
+  if (process.platform === 'win32') {
+    const tasks = spawnSync('tasklist', ['/FI', 'IMAGENAME eq obs64.exe', '/NH'], {
+      windowsHide: true, encoding: 'utf8', timeout: 3000
+    });
+    if (tasks.status === 0 && /obs64\.exe/i.test(tasks.stdout || '')) {
+      return { ok: true, message: 'OBS is already running. Use Connect to control it; if it is in another Windows account, first check that session.' };
+    }
+  }
   try {
     const child = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false });
     child.unref();
@@ -421,7 +443,24 @@ ipcMain.handle('skynz:platform', () => ({
 }));
 
 app.whenReady().then(() => {
+  // A small, local diagnostic for Windows packaging tests and beta troubleshooting.
+  // It does not start tools or disclose personal paths, credentials, or model data.
+  if (process.argv.includes('--skynz-verify')) {
+    const apps = availableApps();
+    const required = ['fgm', 'affiliate', 'video', 'designer', 'mastering'];
+    const missing = required.filter(id => !apps[id]);
+    try {
+      fs.writeFileSync(path.join(app.getPath('temp'), 'skynz-beta-app-check.json'),
+        JSON.stringify({version: app.getVersion(), apps, missing}, null, 2), 'utf8');
+      app.exit(missing.length ? 2 : 0);
+    } catch {
+      app.exit(3);
+    }
+    return;
+  }
   createWindow();
+  // Do not block application tiles while checking/starting local CPU AI.
+  void ensureLocalAI().catch(() => {});
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
