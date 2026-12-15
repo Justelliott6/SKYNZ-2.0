@@ -1,6 +1,6 @@
 {
   "name": "skynz-desktop-beta",
-  "version": "0.1.0-beta.6",
+  "version": "0.1.0-beta.7",
   "private": true,
   "description": "SKYNZ local Windows beta Control Center",
   "main": "main.cjs",
@@ -23,7 +23,8 @@
       "index.html",
       "renderer.js",
       "styles.css",
-      "package.json"
+      "package.json",
+      "assets/**"
     ],
     "directories": {
       "output": "release"
@@ -48,7 +49,7 @@
         }
       ],
       "artifactName": "SKYNZ-Desktop-Beta-Setup-${version}.${ext}",
-      "signAndEditExecutable": false
+      "icon": "assets/skynz-rabbit.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -56,7 +57,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "SKYNZ"
+      "shortcutName": "SKYNZ",
+      "installerIcon": "assets/skynz-rabbit.ico",
+      "uninstallerIcon": "assets/skynz-rabbit.ico"
     }
   },
   "dependencies": {

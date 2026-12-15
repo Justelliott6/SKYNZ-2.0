@@ -47,6 +47,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1190, height: 780, minWidth: 780, minHeight: 560,
     backgroundColor: '#101722', title: 'SKYNZ — Creator Control Center',
+    icon: path.join(__dirname, 'assets', 'skynz-rabbit.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
