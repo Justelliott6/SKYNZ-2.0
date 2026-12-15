@@ -70,42 +70,139 @@ async function readJson(url, init = {}, ms = 3000) {
   } finally { clearTimeout(timer); }
 }
 
-async function modelStatus() {
+// The complete tester build carries a portable CPU llama.cpp engine and a GGUF
+// under resources/optional-apps/local-ai. No API key, wallet or model download
+// is requested from the tester. Existing Ollama installations are untouched.
+const BUNDLED_AI_NAME = 'skynz-qwen2.5-1.5b';
+const BUNDLED_AI_PORT = 18623;
+const BUNDLED_AI_URL = LOOPBACK + ':' + BUNDLED_AI_PORT;
+const bundledExe = () => optional('local-ai','llama-server.exe');
+const bundledModel = () => optional('local-ai','skynz-qwen2.5-1.5b-q4_k_m.gguf');
+let bundledProcess = null;
+let bundledStarting = false;
+let bundledError = '';
+let ollamaStartAttempted = false;
+
+async function ollamaStatus() {
   try {
-    const result = await readJson(LOOPBACK + ':11434/api/tags', {}, 1800);
-    const models = Array.isArray(result.models) ? result.models.map(m => m.name).filter(n => typeof n === 'string') : [];
-    const preferred = ['qwen2.5:3b', 'qwen3:4b'].find(m => models.includes(m));
-    return { ready: models.length > 0, runtime: true, models, selected: preferred || models[0] || null };
+    const result = await readJson(LOOPBACK + ':11434/api/tags', {}, 1200);
+    const models = Array.isArray(result.models)
+      ? result.models.map(m => m.name).filter(n => typeof n === 'string') : [];
+    const preferred = ['qwen2.5:3b','qwen3:4b'].find(name => models.includes(name));
+    return { ready: models.length > 0, runtime: true, provider: 'ollama',
+      models, selected: preferred || models[0] || null };
   } catch {
-    return { ready: false, runtime: false, models: [], selected: null };
+    return { ready:false, runtime:false, provider:'ollama', models:[], selected:null };
   }
 }
-
+async function bundledStatus() {
+  try {
+    const models = await readJson(BUNDLED_AI_URL + '/v1/models', {}, 1000);
+    const entries = Array.isArray(models.data) ? models.data : [];
+    if (!entries.some(entry => entry.id === BUNDLED_AI_NAME)) throw new Error('Not SKYNZ model');
+    const health = await readJson(BUNDLED_AI_URL + '/health', {}, 1000);
+    if (health.status !== 'ok') throw new Error('Still loading');
+    return {ready:true,runtime:true,provider:'bundled',
+      models:[BUNDLED_AI_NAME],selected:BUNDLED_AI_NAME};
+  } catch {
+    return {ready:false,runtime:false,provider:'bundled',models:[],selected:null};
+  }
+}
+function hasBundledAI() {
+  try {
+    return isFile(bundledExe()) &&
+      fs.statSync(bundledModel()).isFile() &&
+      fs.statSync(bundledModel()).size > 700 * 1024 * 1024;
+  } catch { return false; }
+}
+async function modelStatus() {
+  const local = await ollamaStatus();
+  if (local.ready) return local;
+  const packed = await bundledStatus();
+  if (packed.ready) return packed;
+  return {ready:false,runtime:local.runtime || bundledStarting,
+    provider:hasBundledAI() ? 'bundled' : 'none', selected:null,
+    starting:bundledStarting,
+    models:local.models,
+    message: bundledError || (hasBundledAI()
+      ? (bundledStarting ? 'Starting the included local AI model…' : 'Local AI has not started yet.')
+      : 'This installer does not contain the offline AI model.')};
+}
 async function startExistingOllama() {
-  let status = await modelStatus();
+  let status = await ollamaStatus();
+  if (status.ready || ollamaStartAttempted) return status;
+  ollamaStartAttempted = true;
   if (status.runtime) return status;
-  // Never install, replace or update an existing Ollama installation.
   const home = process.env.LOCALAPPDATA || '';
   const programFiles = process.env.ProgramFiles || '';
   const candidates = [
     path.join(home, 'Programs', 'Ollama', 'ollama.exe'),
-    path.join(programFiles, 'Ollama', 'ollama.exe'),
-    optional('local-ai', 'ollama.exe')
+    path.join(programFiles, 'Ollama', 'ollama.exe')
   ];
   const executable = candidates.find(isFile);
   if (!executable) return status;
   try {
     ollamaProcess = spawn(executable, ['serve'], {
-      windowsHide: true, stdio: 'ignore',
-      env: { ...process.env, OLLAMA_HOST: '127.0.0.1:11434' }
+      windowsHide:true,stdio:'ignore',
+      env:{...process.env,OLLAMA_HOST:'127.0.0.1:11434'}
     });
     ollamaProcess.on('error', () => {});
-    for (let attempt = 0; attempt < 12; attempt++) {
-      await new Promise(r => setTimeout(r, 450));
-      status = await modelStatus();
+    for (let attempt=0;attempt<12;attempt++) {
+      await new Promise(resolve => setTimeout(resolve,500));
+      status = await ollamaStatus();
       if (status.runtime) break;
     }
-  } catch { /* Detection failure is reported in the Control Center. */ }
+  } catch { /* Fall back to the included CPU engine. */ }
+  return status;
+}
+function startBundledAI() {
+  if (quitting || bundledStarting || bundledProcess || !hasBundledAI()) return;
+  bundledStarting = true;
+  bundledError = '';
+  try {
+    const cpuThreads = Math.max(2, Math.min(6, os.cpus().length - 1));
+    bundledProcess = spawn(bundledExe(), [
+      '--model', bundledModel(), '--alias', BUNDLED_AI_NAME,
+      '--host','127.0.0.1','--port',String(BUNDLED_AI_PORT),
+      '--ctx-size','2048','--threads',String(cpuThreads),
+      '--n-gpu-layers','0'
+    ], {
+      windowsHide:true,stdio:'ignore',cwd:path.dirname(bundledExe()),
+      env:{...process.env}
+    });
+    bundledProcess.on('error', () => {
+      bundledError = 'The included AI engine could not start on this computer.';
+      bundledStarting = false;
+      bundledProcess = null;
+    });
+    bundledProcess.on('exit', (code) => {
+      if (!quitting) bundledError = 'The local AI stopped unexpectedly (exit ' + code + ').';
+      bundledStarting = false;
+      bundledProcess = null;
+    });
+  } catch {
+    bundledError = 'Could not start the included CPU AI engine.';
+    bundledStarting = false;
+    bundledProcess = null;
+  }
+}
+async function ensureLocalAI() {
+  const running = await modelStatus();
+  if (running.ready) return running;
+  // Let existing installations win. Never reinstall or modify the user's models.
+  const existing = await startExistingOllama();
+  if (existing.ready) return existing;
+  // If Ollama has no downloaded models, use the packaged model instead.
+  startBundledAI();
+  return modelStatus();
+}
+async function waitForLocalAI(maxMs=75000) {
+  const deadline = Date.now() + maxMs;
+  let status = await ensureLocalAI();
+  while (!status.ready && status.starting && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve,1800));
+    status = await modelStatus();
+  }
   return status;
 }
 
@@ -200,7 +297,7 @@ function availableApps() {
 ipcMain.handle('skynz:version', () => app.getVersion());
 
 ipcMain.handle('skynz:status', async () => ({
-  model: await startExistingOllama(),
+  model: await ensureLocalAI(),
   apps: availableApps(),
   obs: await obsStatus(),
   platform: 'future-integration'
@@ -269,20 +366,23 @@ ipcMain.handle('skynz:obs-action', async (_event, kind, action, sceneName) => {
 ipcMain.handle('skynz:chat', async (_event, userMessage) => {
   const prompt = typeof userMessage === 'string' ? userMessage.trim().slice(0, 3000) : '';
   if (!prompt) return { ok: false, message: 'Type a message first.' };
-  const status = await modelStatus();
-  if (!status.ready) return { ok: false, message: 'No running local AI model detected. Existing Ollama models are found automatically.' };
+  const status = await waitForLocalAI();
+  if (!status.ready) return { ok: false, message: status.message || 'Local AI is not ready. Check the SKYNZ AI status and try again.' };
   try {
-    const data = await readJson(LOOPBACK + ':11434/api/chat', {
+    const messages = [
+      { role: 'system', content: 'You are Lippy, the SKYNZ local creative assistant. Be concise, helpful and candid.' },
+      { role: 'user', content: prompt }
+    ];
+    const useOllama = status.provider === 'ollama';
+    const data = await readJson(useOllama
+      ? LOOPBACK + ':11434/api/chat'
+      : BUNDLED_AI_URL + '/v1/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: status.selected, stream: false,
-        messages: [
-          { role: 'system', content: 'You are Lippy, the SKYNZ local creative assistant. Be concise, helpful and candid.' },
-          { role: 'user', content: prompt }
-        ]
-      })
+      body: JSON.stringify(useOllama
+        ? {model:status.selected,stream:false,messages}
+        : {model:BUNDLED_AI_NAME,stream:false,messages,max_tokens:512,temperature:0.65})
     }, 180000);
-    const content = data?.message?.content;
+    const content = useOllama ? data?.message?.content : data?.choices?.[0]?.message?.content;
     return typeof content === 'string' && content.trim()
       ? { ok: true, answer: content, model: status.selected }
       : { ok: false, message: 'The local model returned no answer.' };
@@ -331,5 +431,6 @@ app.on('before-quit', () => {
   try { fgmProcess?.kill(); } catch {}
   try { affiliateProcess?.kill(); } catch {}
   try { ollamaProcess?.kill(); } catch {}
+  try { bundledProcess?.kill(); } catch {}
   try { obsClient.disconnect(); } catch {}
 });

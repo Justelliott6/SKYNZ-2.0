@@ -59,3 +59,11 @@ The Control Center includes a Save Beta Report button. A tester can enter option
 
 ## Local Creator Page Designer
 A standalone functional editor, located at `build-assets/ai-designer/index.html`, provides editable creator identity, tagline, description, image, 4 accent presets, 3 layouts, section selection, live sandboxed preview, local draft save/load, editable JSON import/export, and standalone HTML export. It does not publish to the SKYNZ platform. Optional Lippy drafting uses the trusted Electron preload and the already installed local model; without Ollama it remains an interactive manual designer, not a fake AI model.
+
+## Automatic offline AI for testers (beta.9 source)
+- At startup, use a running Ollama model if available, preferring Qwen2.5:3b and Qwen3:4b. Preserve any existing Ollama installation and models. If an installed Ollama has no model, use SKYNZ's own bundled CPU fallback.
+- The complete tester installer must include `optional-apps/local-ai/llama-server.exe` and the ~1.12GB `skynz-qwen2.5-1.5b-q4_k_m.gguf` plus runtime DLLs/licenses. Without those files, an older partial build does NOT have auto AI.
+- Portable CPU runtime: llama.cpp Windows x64 CPU release b13269. Model: official Qwen2.5 1.5B Instruct Q4_K_M GGUF (Apache 2.0). Bundling occurs only in the private tester workflow, not as tracked GitHub files.
+- Listen on loopback 127.0.0.1:18623 and start CPU-only llama-server automatically. Chat uses its OpenAI-compatible `/v1/chat/completions` API with alias `skynz-qwen2.5-1.5b`. Do not download on first run. Lippy shows loading and polls until the bundled model is ready.
+- This is real local inference for text assistance, not text-to-video generation or voice cloning. Requires CPU compatible with Windows x64 runtime and enough memory; ideally 8GB RAM or greater, to be confirmed in a clean-PC smoke test.
+- Model/server provenance and licenses must be shipped with installer; verify third-party checksums on the builder.

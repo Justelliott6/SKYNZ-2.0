@@ -100,8 +100,12 @@ async function refresh() {
     renderCards(status.apps || {});
     renderOBS(status.obs);
     const model = status.model;
-    $('model-status').textContent = model?.ready ? model.selected : (model?.runtime ? 'No model installed' : 'Not connected');
-    $('ai-pill').textContent = model?.ready ? '● CONNECTED · ' + model.selected : 'MODEL NOT READY';
+    $('model-status').textContent = model?.ready
+      ? (model.provider === 'bundled' ? 'SKYNZ Offline Qwen · ready' : model.selected)
+      : (model?.starting ? 'Starting included AI…' : (model?.message || 'Not connected'));
+    $('ai-pill').textContent = model?.ready
+      ? '● CONNECTED · ' + (model.provider === 'bundled' ? 'SKYNZ Qwen CPU' : model.selected)
+      : (model?.starting ? 'LOADING LOCAL AI…' : 'MODEL NOT READY');
   } catch { toast('Could not check app status.'); }
   finally { $('refresh').disabled = false; }
 }
@@ -135,3 +139,5 @@ $('send').addEventListener('click', ask);
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
 window.skynz.version().then(v => { $('beta-tag').textContent = 'BETA ' + v; }).catch(() => {});
 refresh();
+// A fresh Windows PC may need time to load the bundled CPU model.
+setInterval(() => { if (!$('refresh').disabled) refresh(); }, 6500);
