@@ -1,0 +1,20 @@
+Original recovered HTML SHA-256:
+ebc7d3fd941a203550207af620c3e8476397f094226aa7823517b553eaa23248
+Matches stored design preview exactly.
+Replacement JS syntax: PASS (node --check).
+Isolated helper tests: PASS — timestamps, intro gate, timing offset, seek
+sampling, 440 Hz vs 50 Hz synthetic audio and silence, portrait/landscape
+rig coordinates, mouth warp canvas call paths.
+Browser preview (preceding candidate; final candidate tightened low-end
+rejection and rejects non-finite raw timestamps): original interface loaded,
+Try Demo loaded, editable vocal-start input accepted 0:08.000, waveform
+marker visible, demo playback progressed with closed mouth before marker,
+pause responsive. No paid API calls added.
+Final candidate retains same UI and passes helper/syntax tests.
+NOT verified: user-selected portrait/song import and visual singing quality
+with a real mixed song, export playback/audio or native installed Beta 9
+launcher. No Windows install or change has been made. Not a verified release.
+
+Reproducibility: run patch_generator.py against the exact recovered original
+HTML. It verifies the original hash before making targeted replacements.
+The timing tests expect the final inline JS extracted to qa/patched-bundle.js.
