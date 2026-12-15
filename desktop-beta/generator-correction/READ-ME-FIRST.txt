@@ -1,0 +1,31 @@
+SKYNZ Music Video Studio — Beta 9 generator-only correction
+December 15, 2026 | Private repair candidate, not a new desktop release
+
+ORIGINAL RESTORED
+The original Community Edition Studio shared with the group is the design
+reference, not the replacement stick-figure React generator. The recovered
+original HTML matches the saved design preview byte for byte. Extra modes
+introduced by the replacement are not included. The original song/photo
+import, face rig, stage, timed lyrics, full-song recording and clip tools
+remain. Other Beta 9 applications are outside the scope of this correction.
+
+TRY IT WITHOUT CHANGING BETA 9
+Extract this ZIP. Open OPEN-SKYNZ.html with Chrome or Edge. Choose an MP3/WAV/M4A,
+then Add Images and select a clear front-facing photo. Open Rig Face and
+position the mouth and eye markers. Set Vocals begin to the first sung word
+(e.g., 0:12.500), or seek to that point and click Mark vocals at playhead.
+The mouth should stay neutral before this time. Use Lip timing (ms) to
+calibrate: positive delays the mouth, negative advances it. Play and review.
+Keep the window visible when recording. Save the WebM export.
+
+LIMITS
+This is local, audio-driven mouth animation, not a phoneme-aligned neural
+video engine. Mixed song accompaniment may still affect movement. The source
+lip texture is warped rather than drawing a second mouth. Manual rigging is
+important. The original optional face-mesh model download remains opt-in;
+no paid APIs or cloud media uploads were added.
+
+INSTALLATION: give APPLY-TO-BETA9.txt to your local Windows agent. It must
+confirm the actual installed Beta 9 launcher/resource path first, back up the
+previous HTML, and replace only the matching generator resources. There is no
+new installer, new shortcut, or change to any other working app.
