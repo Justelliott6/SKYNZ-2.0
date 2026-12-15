@@ -38,9 +38,14 @@ let affiliateProcess;
 let ollamaProcess;
 let quitting = false;
 const isFile = p => { try { return fs.statSync(p).isFile(); } catch { return false; } };
-const assetRoot = () => app.isPackaged ? process.resourcesPath : path.join(__dirname);
-const optional = (...parts) => path.join(assetRoot(), 'optional-apps', ...parts);
-const fgmExe = () => path.join(assetRoot(), 'FGM-Shield', 'FGM-Shield.exe');
+// electron-builder moves build-assets to resources/optional-apps in a packaged EXE.
+// In local development those files live under desktop-beta/build-assets instead.
+const optional = (...parts) => app.isPackaged
+  ? path.join(process.resourcesPath, 'optional-apps', ...parts)
+  : path.join(__dirname, 'build-assets', ...parts);
+const fgmExe = () => app.isPackaged
+  ? path.join(process.resourcesPath, 'FGM-Shield', 'FGM-Shield.exe')
+  : path.join(__dirname, 'dist', 'FGM-Shield', 'FGM-Shield.exe');
 const affiliateExe = () => optional('affiliate-finder', 'Affiliate-Finder.exe');
 
 function createWindow() {
