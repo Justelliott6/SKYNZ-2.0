@@ -213,7 +213,7 @@ async function fgmHealth() {
   } catch { return false; }
 }
 
-function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
+async function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
   const win = new BrowserWindow({
     width: 1120, height: 790, minWidth: 680, minHeight: 500,
     backgroundColor: '#111827', title: 'SKYNZ Creator App',
@@ -222,12 +222,19 @@ function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  if (isUrl) win.loadURL(urlOrFile);
-  else win.loadFile(urlOrFile);
+  try {
+    // Report success only after Electron has actually loaded the tool's window.
+    if (isUrl) await win.loadURL(urlOrFile);
+    else await win.loadFile(urlOrFile);
+    return { ok: true };
+  } catch {
+    if (!win.isDestroyed()) win.destroy();
+    return { ok: false, message: 'The tool was included but its window could not load. Please report this in Beta Feedback.' };
+  }
 }
 
 async function launchFgm() {
-  if (await fgmHealth()) { openLocalPage(LOOPBACK + ':8090', true); return { ok: true }; }
+  if (await fgmHealth()) return openLocalPage(LOOPBACK + ':8090', true);
   if (!isFile(fgmExe())) return { ok: false, message: 'FGM Shield executable is not included in this build.' };
   const dbDir = path.join(app.getPath('userData'), 'data');
   fs.mkdirSync(dbDir, { recursive: true });
@@ -239,7 +246,7 @@ async function launchFgm() {
     fgmProcess.on('error', () => {});
     for (let attempt = 0; attempt < 18; attempt++) {
       await new Promise(r => setTimeout(r, 300));
-      if (await fgmHealth()) { openLocalPage(LOOPBACK + ':8090', true); return { ok: true }; }
+      if (await fgmHealth()) return openLocalPage(LOOPBACK + ':8090', true);
     }
     return { ok: false, message: 'FGM Shield could not start. Port 8090 may already be occupied.' };
   } catch (e) { return { ok: false, message: 'FGM Shield launch failed: ' + String(e.message).slice(0, 150) }; }
@@ -254,7 +261,7 @@ async function affiliateHealth() {
 }
 
 async function launchAffiliate() {
-  if (await affiliateHealth()) { openLocalPage(LOOPBACK + ':8767', true); return {ok: true}; }
+  if (await affiliateHealth()) return openLocalPage(LOOPBACK + ':8767', true);
   if (!isFile(affiliateExe())) {
     return {ok: false, message: 'The recovered Affiliate Finder is not packaged in this build yet.'};
   }
@@ -273,8 +280,7 @@ async function launchAffiliate() {
     for (let attempt = 0; attempt < 24; attempt++) {
       await new Promise(r => setTimeout(r, 350));
       if (await affiliateHealth()) {
-        openLocalPage(LOOPBACK + ':8767', true);
-        return {ok: true};
+        return openLocalPage(LOOPBACK + ':8767', true);
       }
     }
     return {ok: false, message: 'Affiliate Finder could not start. Port 8767 may be occupied.'};
@@ -318,8 +324,7 @@ ipcMain.handle('skynz:launch', async (_event, id) => {
   const [dir, file] = map[id];
   const target = optional(dir, file);
   if (!isFile(target)) return { ok: false, message: 'This existing app has not been added to the installer yet.' };
-  openLocalPage(target, false, id === 'designer');
-  return { ok: true };
+  return openLocalPage(target, false, id === 'designer');
 });
 
 ipcMain.handle('skynz:obs-status', () => obsStatus());
