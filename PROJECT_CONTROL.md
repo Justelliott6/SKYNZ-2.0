@@ -1,6 +1,6 @@
 # PROJECT_CONTROL — durable project memory and decision ledger
 
-Last updated: 2026-10-28 (America/Chicago).
+Last updated: 2026-12-15 (America/Chicago).
 Repository: Justelliott6/SKYNZ-2.0. Ledger location: repository root.
 Purpose: preserve project state, decisions, evidence, uncertainties, and the next action across sessions.
 
@@ -109,3 +109,13 @@ Future white-paper candidates: CPU/GPU process-selection troubleshooting; distin
 **Recorder next:** implement a separate local Windows screen-and-microphone recording prototype without changing existing SKYNZ application code in this ledger task; preserve a clean future SKYNZ integration boundary. Verify recording, microphone sound, stop/save, and playback before claiming completion.
 
 After each experiment: append outcome/evidence here, update open issues and next action, and identify any resulting code commit separately from this documentation commit.
+
+## 2026-12-15 — Current desktop beta checkpoint (takes precedence for beta work)
+
+- **Owner-confirmed:** Beta 9 is working. Preserve the working installer and source.
+- **Owner-confirmed completed correction:** Three apps showed pending because the launcher did not include them. Launcher inclusion was corrected. Do not redo this fix.
+- **Owner-confirmed completed correction:** Graphics were changed. Preserve the approved graphics; no redesign.
+- **Pending verification:** Confirm corrected launcher opens all three apps on Windows and graphics appear as intended. Exact corrected branch/commit and runtime evidence have not been independently verified in this ledger update.
+- **Next action:** Locate the existing corrected source, verify only outstanding acceptance checks, then finish packaging the Windows beta. Do not rebuild Beta 9 or repeat completed fixes. Preserve existing backups and installer.
+- **Locked scope:** Existing Control Center bundle, including music video generator, OBS, FGM Shield and existing Affiliate Finder; exclude unwanted DAW and standalone visualizer; preserve desktop icon and future platform login/minting compatibility.
+- **Cross-thread operating rule:** Every agent must read this ledger before resuming work, preserve completed decisions, and update the ledger with evidence and the next action before stopping. This checkpoint supersedes older resume points for desktop beta packaging, not unrelated research tasks.
