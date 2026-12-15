@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const OBSWebSocket = require('obs-websocket-js').default;
 const obsClient = new OBSWebSocket();
 let obsConnected = false;
@@ -297,9 +297,11 @@ function availableApps() {
 ipcMain.handle('skynz:version', () => app.getVersion());
 
 ipcMain.handle('skynz:status', async () => ({
-  model: await ensureLocalAI(),
+  // App availability must not be held hostage by model discovery/startup.
+  // The offline model is initialized separately after the window opens.
   apps: availableApps(),
   obs: await obsStatus(),
+  model: await modelStatus(),
   platform: 'future-integration'
 }));
 
@@ -324,6 +326,16 @@ ipcMain.handle('skynz:obs-status', () => obsStatus());
 ipcMain.handle('skynz:obs-launch', async () => {
   const exe = obsExecutable();
   if (!exe) return { ok: false, message: 'Install OBS Studio to use the local recording and streaming controller.' };
+  // Never spawn a second OBS when it is already running, including in another
+  // signed-in Windows session. Preserve the user's current scenes and recording.
+  if (process.platform === 'win32') {
+    const tasks = spawnSync('tasklist', ['/FI', 'IMAGENAME eq obs64.exe', '/NH'], {
+      windowsHide: true, encoding: 'utf8', timeout: 3000
+    });
+    if (tasks.status === 0 && /obs64\.exe/i.test(tasks.stdout || '')) {
+      return { ok: true, message: 'OBS is already running. Use Connect to control it; if it is in another Windows account, first check that session.' };
+    }
+  }
   try {
     const child = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false });
     child.unref();
@@ -421,7 +433,24 @@ ipcMain.handle('skynz:platform', () => ({
 }));
 
 app.whenReady().then(() => {
+  // A small, local diagnostic for Windows packaging tests and beta troubleshooting.
+  // It does not start tools or disclose personal paths, credentials, or model data.
+  if (process.argv.includes('--skynz-verify')) {
+    const apps = availableApps();
+    const required = ['fgm', 'affiliate', 'video', 'designer', 'mastering'];
+    const missing = required.filter(id => !apps[id]);
+    try {
+      fs.writeFileSync(path.join(app.getPath('temp'), 'skynz-beta-app-check.json'),
+        JSON.stringify({version: app.getVersion(), apps, missing}, null, 2), 'utf8');
+      app.exit(missing.length ? 2 : 0);
+    } catch {
+      app.exit(3);
+    }
+    return;
+  }
   createWindow();
+  // Do not block application tiles while checking/starting local CPU AI.
+  void ensureLocalAI().catch(() => {});
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
