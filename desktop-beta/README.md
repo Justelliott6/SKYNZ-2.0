@@ -48,3 +48,6 @@ Recover the **existing** Affiliate Finder and Music Studio binaries/source and c
 
 ## Offline Video Generator option verification
 Recovered React Studio contains six selectable modes: Dancing Logo (user-selected PNG/JPG/WebP), Normal, Comedy, Silhouette, Cartoon + Lights, Comedy Silhouette. It accepts a local song, reacts to Web Audio amplitude, renders 960x540 canvas, and exports WebM with audio where Chromium MediaRecorder is supported. Not an AI text-to-video model. No standalone DAW or music visualizer is included.
+
+## Private tester feedback export
+The Control Center includes a Save Beta Report button. A tester can enter optional notes and save a JSON file locally containing app availability, local model connection and coarse OS/hardware details. No usernames, credentials, local file inventories or email are collected; nothing is uploaded or sent automatically. Testers choose whether to share it with the beta team.

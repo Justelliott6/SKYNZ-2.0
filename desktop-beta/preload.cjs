@@ -8,5 +8,6 @@ contextBridge.exposeInMainWorld('skynz', Object.freeze({
   obsLaunch: () => ipcRenderer.invoke('skynz:obs-launch'),
   obsConnect: password => ipcRenderer.invoke('skynz:obs-connect', password),
   obsAction: (kind, action, sceneName) => ipcRenderer.invoke('skynz:obs-action',kind,action,sceneName),
+  exportFeedback: notes => ipcRenderer.invoke('skynz:export-feedback', notes),
   platform: () => ipcRenderer.invoke('skynz:platform')
 }));

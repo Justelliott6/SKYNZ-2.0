@@ -12,7 +12,7 @@
   <div class="shell">
     <aside class="sidebar">
       <div class="brand"><span class="mark" aria-hidden="true">S</span><div><strong>SKYNZ</strong><small>DESKTOP BETA</small></div></div>
-      <nav aria-label="Main"><a href="#home" aria-current="page">◉ &nbsp; Control Center</a><a href="#apps">▦ &nbsp; Creator Apps</a><a href="#lippy">✦ &nbsp; Lippy Local AI</a><a href="#obs-control">▣ &nbsp; OBS Studio</a><a href="#platform">◇ &nbsp; Platform Ready</a></nav>
+      <nav aria-label="Main"><a href="#home" aria-current="page">◉ &nbsp; Control Center</a><a href="#apps">▦ &nbsp; Creator Apps</a><a href="#lippy">✦ &nbsp; Lippy Local AI</a><a href="#obs-control">▣ &nbsp; OBS Studio</a><a href="#feedback">✓ &nbsp; Beta Feedback</a><a href="#platform">◇ &nbsp; Platform Ready</a></nav>
       <div class="sidefoot"><span class="online-dot"></span> Local-first by design <small>No cloud account needed for the desktop.</small></div>
     </aside>
     <main>
@@ -42,6 +42,13 @@
         </div>
       </section>
       <section id="lippy" class="ai-panel"><div class="section-head"><div><span class="eyebrow">LOCAL INTELLIGENCE</span><h2>Meet Lippy</h2><p>Connects automatically to an existing compatible model on this PC.</p></div><span id="ai-pill" class="pill">Checking…</span></div><div class="chat"><p id="reply" role="status" aria-live="polite">Ask a question or describe what you'd like to create.</p><div class="compose"><label class="sr-only" for="prompt">Ask Lippy</label><input id="prompt" maxlength="3000" placeholder="Ask Lippy about your next creation…" /><button id="send" type="button">Ask Lippy</button></div></div></section>
+      <section id="feedback" class="ai-panel">
+        <div class="section-head"><div><span class="eyebrow">BETA TESTING</span><h2>Help improve SKYNZ</h2><p>Save an optional local test report with app availability and model detection. Nothing is uploaded automatically.</p></div></div>
+        <label for="feedback-notes">What worked? What needs fixing?</label>
+        <textarea id="feedback-notes" maxlength="3000" rows="4" style="width:100%;background:#0e1825;color:#f4f8fc;border:1px solid #425569;border-radius:10px;padding:12px;font:inherit;margin:10px 0;" placeholder="Describe any problems or suggestions."></textarea>
+        <button id="feedback-save" type="button">Save Beta Report (JSON)</button>
+        <p id="feedback-message" role="status" aria-live="polite" class="small-note">Choose where to save the report; review it before sharing with the beta team.</p>
+      </section>
       <section id="platform" class="platform"><div><span class="eyebrow">WHAT'S NEXT</span><h2>Built for the SKYNZ platform</h2><p>Creator login, owned pages, wallet-free onboarding and minting will connect here after the platform is ready. They are not active in this desktop beta.</p></div><span class="pill muted">COMING WITH PLATFORM</span></section>
       <footer>SKYNZ Desktop Beta · Local files, local tools, creator ownership.</footer>
     </main>

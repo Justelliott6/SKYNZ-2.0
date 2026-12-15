@@ -1,5 +1,6 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -284,6 +285,33 @@ ipcMain.handle('skynz:chat', async (_event, userMessage) => {
   } catch { return { ok: false, message: 'The local model did not respond. Try again.' }; }
 });
 
+ipcMain.handle('skynz:export-feedback', async (_event, notes) => {
+  const feedback = typeof notes === 'string' ? notes.slice(0, 3000) : '';
+  const model = await modelStatus();
+  const report = {
+    product: 'SKYNZ Desktop Beta', version: app.getVersion(),
+    generated_at: new Date().toISOString(),
+    environment: { os: process.platform, arch: process.arch,
+      windows_release: process.platform === 'win32' ? os.release() : null,
+      cpu_threads: os.cpus().length, memory_gib_rounded: Math.round(os.totalmem() / (1024 ** 3))
+    },
+    local_ai: {connected: model.ready, runtime_found: model.runtime, model: model.selected},
+    apps_included: availableApps(),
+    obs: {installed: Boolean(obsExecutable()), connected: obsConnected},
+    notes: feedback,
+    warning: 'This report is saved only to the chosen local file. It is not submitted automatically. Review it before sharing.'
+  };
+  const chosen = await dialog.showSaveDialog(mainWindow, {
+    title: 'Save SKYNZ beta feedback report',
+    defaultPath: 'SKYNZ-Beta-Feedback.json',
+    filters: [{name:'JSON',extensions:['json']}]
+  });
+  if (chosen.canceled || !chosen.filePath) return {ok:false,canceled:true};
+  try {
+    fs.writeFileSync(chosen.filePath, JSON.stringify(report,null,2),'utf8');
+    return {ok:true,message:'Feedback report saved on your computer.'};
+  } catch { return {ok:false,message:'Could not save the report. Choose another folder.'}; }
+});
 ipcMain.handle('skynz:platform', () => ({
   ok: false, message: 'Account login and blockchain minting will be connected when the SKYNZ platform is ready.'
 }));

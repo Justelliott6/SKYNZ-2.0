@@ -109,6 +109,15 @@ $('obs-refresh').addEventListener('click', async () => renderOBS(await window.sk
 $('obs-scene').addEventListener('click', () => obsAction('scene'));
 $('obs-record').addEventListener('click', () => obsAction('record'));
 $('obs-stream').addEventListener('click', () => obsAction('stream'));
+$('feedback-save').addEventListener('click', async () => {
+  $('feedback-save').disabled = true;
+  try {
+    const result = await window.skynz.exportFeedback($('feedback-notes').value);
+    if (result.ok) $('feedback-message').textContent = result.message;
+    else if (!result.canceled) toast(result.message || 'Could not save report.');
+  } catch { toast('Could not save report.'); }
+  finally { $('feedback-save').disabled = false; }
+});
 $('refresh').addEventListener('click', refresh);
 $('send').addEventListener('click', ask);
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
