@@ -6,7 +6,7 @@ This document records the owner's approved constraints. It is a release gate, no
 1. The packaged Creator Control Center must show FGM Shield, the **existing** Affiliate Finder, Music Video Studio, Creator Designer, AudioMass/mastering, and OBS as runnable tools when their actual files are installed. Do not substitute static demos or simply change a "Pending" label to "Ready".
 2. Verify each component in an actual Windows packaged build and record a launch/result, not only an existence check.
 3. Mastering must import, process, and export audio without losing output.
-4. Preserve the current Music Video Generator appearance, explicitly approved by the owner on December 15, 2026. Preserve all six agreed modes and working controls.
+4. **Latest owner correction (December 15, 2026, supersedes the earlier six-mode generator instruction):** restore the exact original image-based Community Edition Music Video Studio previously shared with the group; remove the later stick-figure replacement and its extra modes. Preserve original photo/audio import, face rig, stage, timed lyrics and recording controls. Add only intro/vocal-start timing and mouth synchronization correction. Keep the rest of the working Beta 9 installation unchanged. See `desktop-beta/generator-correction/README.md`. This is not authorization to build a new installer or publish a release.
 5. Preserve the current simple Beta dashboard until core tools work. The Creator Designer should eventually be capable of visually rich pages; that is a separate upgrade after functionality is verified.
 6. Do not include the unwanted DAW or standalone visualizer.
 7. OBS must not launch a second instance if an existing one is detected; preserve the user's OBS configuration, streams and recordings.
