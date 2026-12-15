@@ -3,11 +3,23 @@ const apps = [
   { id:'fgm', symbol:'◈', name:'FGM Shield', detail:'Manage recurring costs and review renewal dates with private local storage.' },
   { id:'affiliate', symbol:'◎', name:'Affiliate Finder', detail:'The recovered original Affiliate Intelligence app, integrated as a private Windows component when packaged.' },
   { id:'video', symbol:'▶', name:'Music Video Studio', detail:'Six offline styles including Dancing Logo, Normal, Comedy, Silhouette and Cartoon + Lights. WebM export.' },
-  { id:'designer', symbol:'✎', name:'AI Creator Designer', detail:'Creative artwork tools and design interface.' },
-  { id:'mastering', symbol:'♫', name:'Mastering & Sound FX', detail:'Audio enhancement and sound effects, without the unwanted DAW or visualizer.' },
+  { id:'designer', symbol:'✎', name:'AI Creator Designer', detail:'Local creator-page designer with live preview, saved drafts and optional Lippy drafting.' },
+  { id:'mastering', symbol:'♫', name:'Mastering & Sound FX', detail:'AudioMass audio editor with EQ, compression, effects and export. No separate music DAW.' },
   { id:'obs', symbol:'▣', name:'OBS & Recording', detail:'Local OBS scene selection, recording and stream control. Uses an existing OBS installation.' }
 ];
 const $ = id => document.getElementById(id);
+const ACCENTS = Object.freeze({slate:'#bacbdc',purple:'#c5a8ff',blue:'#91caff',green:'#9ff280'});
+function applyAccent(name) {
+  const selected = Object.hasOwn(ACCENTS, name) ? name : 'slate';
+  document.documentElement.style.setProperty('--green', ACCENTS[selected]);
+  document.documentElement.dataset.accent = selected;
+  $('accent-choice').value = selected;
+  try { localStorage.setItem('skynz-desktop-accent',selected); } catch {}
+}
+let savedAccent = 'slate';
+try { savedAccent = localStorage.getItem('skynz-desktop-accent') || 'slate'; } catch {}
+applyAccent(savedAccent);
+$('accent-choice').addEventListener('change', e=>applyAccent(e.target.value));
 function toast(message) { const t = $('toast'); t.textContent = message; t.classList.add('show'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => t.classList.remove('show'), 6500); }
 async function run(id) {
   try { const result = await window.skynz.launch(id); if (result?.panel) document.getElementById(result.panel)?.scrollIntoView({behavior:'smooth'}); else if (!result?.ok) toast(result?.message || 'Unable to open this app.'); }

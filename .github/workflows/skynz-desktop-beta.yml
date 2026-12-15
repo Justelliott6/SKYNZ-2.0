@@ -27,6 +27,13 @@ jobs:
           ref: feature/offline-video-studio-dancing-logo
           path: desktop-beta/third_party/offline-video-studio
           persist-credentials: false
+      - name: Get existing AudioMass audio editor (MIT license)
+        uses: actions/checkout@v4
+        with:
+          repository: pkalogiros/AudioMass
+          ref: production
+          path: desktop-beta/third_party/AudioMass
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -66,6 +73,14 @@ jobs:
           python -m pip install --disable-pip-version-check pillow
           python tools/generate-icon.py assets/skynz-rabbit.png assets/skynz-rabbit.ico
           if (!(Test-Path "assets/skynz-rabbit.ico")) { throw "The rabbit icon was not generated." }
+      - name: Include working AudioMass audio editor and license notices
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path build-assets/mastering-sfx -Force | Out-Null
+          Copy-Item -Path third_party/AudioMass/src/* -Destination build-assets/mastering-sfx -Recurse -Force
+          Copy-Item -Path third_party/AudioMass/LICENSE -Destination build-assets/mastering-sfx/LICENSE.txt -Force
+          Copy-Item -Path third_party/AudioMass/THIRD_PARTY_NOTICES.md -Destination build-assets/mastering-sfx/THIRD_PARTY_NOTICES.md -Force
+          if (!(Test-Path "build-assets/mastering-sfx/index.html")) { throw "AudioMass editor is missing from installer assets" }
       - name: Install desktop build dependencies
         run: npm install --no-audit --no-fund
       - name: Validate JavaScript

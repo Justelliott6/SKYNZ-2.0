@@ -51,3 +51,8 @@ Recovered React Studio contains six selectable modes: Dancing Logo (user-selecte
 
 ## Private tester feedback export
 The Control Center includes a Save Beta Report button. A tester can enter optional notes and save a JSON file locally containing app availability, local model connection and coarse OS/hardware details. No usernames, credentials, local file inventories or email are collected; nothing is uploaded or sent automatically. Testers choose whether to share it with the beta team.
+
+## Accent and audio recovery update
+- Desktop default accent is neutral Slate, creator can choose Purple, Blue or Green. Setting is saved per PC locally using localStorage. Existing functional status notices are not affected.
+- Windows Actions bundles the original AudioMass editor from `pkalogiros/AudioMass` at the `production` branch, with its original MIT LICENSE and third-party attribution. Its EQ, compressor, effects, waveform and export features are the intended mastering/SFX functionality. No new SKYNZ DAW or standalone video visualizer is bundled.
+- AudioMass is a real recovered third-party open-source tool; SKYNZ does not claim authorship of its code. Full Windows offline operation still requires tester validation.
