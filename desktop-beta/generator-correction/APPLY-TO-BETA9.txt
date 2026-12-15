@@ -1,0 +1,34 @@
+WORK ORDER — SKYNZ Desktop Beta 9 generator-only repair
+Owner request recorded December 15, 2026.
+
+1. Locate the existing SKYNZ desktop shortcut and its actual target; verify
+   installed version is Beta 9. Do not uninstall anything. Do not change the
+   launcher, other apps, user data, settings, shortcuts or archive.
+2. Locate the resource loaded by Music Video Studio. The recovered packaging
+   source references resources/optional-apps/music-video-studio/OPEN-SKYNZ.html.
+   Confirm the live Beta 9 file and launcher resolution instead of assuming
+   this recovered branch matches the installed package. If it differs,
+   stop and report the actual path, rather than guessing.
+3. Check extracted replacement OPEN-SKYNZ.html SHA-256 against SHA256SUMS.txt.
+   Close the installed SKYNZ app normally. Copy the current generator HTML
+   and notice file if present to a timestamped backup; verify source/copy
+   hashes match. Keep the old bundled assets; do not delete them.
+4. In the existing generator resource directory, replace OPEN-SKYNZ.html
+   with the corrected copy (use an atomic replacement where supported).
+   Preserve original Third-Party-Notices.txt from this archive beside the
+   HTML, backing up any existing notice first. Use administrator approval
+   only if Windows requires it to write the installation directory.
+5. Use the existing SKYNZ shortcut and launch Music Video Studio. Verify its
+   original community UI, Add Images, song import, Rig Face, intro timestamp,
+   preview, and WebM export with audio and video using a real portrait/song.
+   Check entire instrumental intro mouth is closed, first sung onset,
+   mouth texture (no second painted mouth), seeking, timing advance/delay,
+   and playback from the saved export. Check general launcher still works.
+6. If a correction fails, retain evidence and restore only the backed-up
+   generator files. Do not rebuild Beta 9 or modify other working apps.
+7. Record which installed paths changed, source/replacement/backup hashes,
+   and actual outcomes in the private project ledger. Do not publish or
+   distribute as a verified release until the owner accepts the real result.
+
+No new Beta 10 installer. No new desktop shortcut. No changes to the other
+working applications. No wholesale archive cleanup.
