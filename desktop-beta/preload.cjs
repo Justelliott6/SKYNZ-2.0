@@ -4,5 +4,9 @@ contextBridge.exposeInMainWorld('skynz', Object.freeze({
   status: () => ipcRenderer.invoke('skynz:status'),
   launch: id => ipcRenderer.invoke('skynz:launch', id),
   chat: message => ipcRenderer.invoke('skynz:chat', message),
+  obsStatus: () => ipcRenderer.invoke('skynz:obs-status'),
+  obsLaunch: () => ipcRenderer.invoke('skynz:obs-launch'),
+  obsConnect: password => ipcRenderer.invoke('skynz:obs-connect', password),
+  obsAction: (kind, action, sceneName) => ipcRenderer.invoke('skynz:obs-action',kind,action,sceneName),
   platform: () => ipcRenderer.invoke('skynz:platform')
 }));

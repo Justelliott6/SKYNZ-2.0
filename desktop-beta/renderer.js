@@ -1,16 +1,16 @@
 'use strict';
 const apps = [
   { id:'fgm', symbol:'◈', name:'FGM Shield', detail:'Manage recurring costs and review renewal dates with private local storage.' },
-  { id:'affiliate', symbol:'◎', name:'Affiliate Finder', detail:'The existing SKYNZ Affiliate Intelligence app. Awaiting its original local files.' },
-  { id:'video', symbol:'▶', name:'Music Video Studio', detail:'Music video creation, dancing logos and silhouettes when the verified studio files are bundled.' },
+  { id:'affiliate', symbol:'◎', name:'Affiliate Finder', detail:'The recovered original Affiliate Intelligence app, integrated as a private Windows component when packaged.' },
+  { id:'video', symbol:'▶', name:'Music Video Studio', detail:'Six offline styles including Dancing Logo, Normal, Comedy, Silhouette and Cartoon + Lights. WebM export.' },
   { id:'designer', symbol:'✎', name:'AI Creator Designer', detail:'Creative artwork tools and design interface.' },
   { id:'mastering', symbol:'♫', name:'Mastering & Sound FX', detail:'Audio enhancement and sound effects, without the unwanted DAW or visualizer.' },
-  { id:'obs', symbol:'▣', name:'OBS & Recording', detail:'Video and live-production integrations.' }
+  { id:'obs', symbol:'▣', name:'OBS & Recording', detail:'Local OBS scene selection, recording and stream control. Uses an existing OBS installation.' }
 ];
 const $ = id => document.getElementById(id);
 function toast(message) { const t = $('toast'); t.textContent = message; t.classList.add('show'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => t.classList.remove('show'), 6500); }
 async function run(id) {
-  try { const result = await window.skynz.launch(id); if (!result?.ok) toast(result?.message || 'Unable to open this app.'); }
+  try { const result = await window.skynz.launch(id); if (result?.panel) document.getElementById(result.panel)?.scrollIntoView({behavior:'smooth'}); else if (!result?.ok) toast(result?.message || 'Unable to open this app.'); }
   catch { toast('Unable to open this app.'); }
 }
 function renderCards(available) {
@@ -31,11 +31,62 @@ function renderCards(available) {
   }
   $('app-count').textContent = Object.values(available).filter(Boolean).length + ' of ' + apps.length;
 }
+let currentOBS = { connected: false, installed: false };
+function renderOBS(o) {
+  currentOBS = o || {connected:false,installed:false};
+  $('obs-status').textContent = currentOBS.connected ? '● CONNECTED' : 'NOT CONNECTED';
+  $('obs-message').textContent = currentOBS.connected
+    ? ('Connected to OBS. ' + (currentOBS.streaming ? 'Streaming LIVE. ' : 'Stream stopped. ') + (currentOBS.recording ? 'Recording ACTIVE.' : 'Recording stopped.'))
+    : ('OBS Studio: ' + (currentOBS.installed ? 'installed' : 'not detected') + '. Connect using the OBS WebSocket password, if enabled.');
+  $('obs-record').disabled = !currentOBS.connected;
+  $('obs-stream').disabled = !currentOBS.connected;
+  $('obs-scene').disabled = !currentOBS.connected;
+  $('obs-scenes').disabled = !currentOBS.connected;
+  $('obs-record').textContent = currentOBS.recording ? 'Stop Recording' : 'Start Recording';
+  $('obs-stream').textContent = currentOBS.streaming ? 'Stop Stream' : 'Go Live';
+  const scenes = $('obs-scenes'); scenes.replaceChildren();
+  const arr = Array.isArray(currentOBS.scenes) ? currentOBS.scenes : [];
+  for (const name of arr) {
+    const item = document.createElement('option'); item.value = name; item.textContent = name;
+    scenes.append(item);
+  }
+  if (currentOBS.activeScene && arr.includes(currentOBS.activeScene)) scenes.value = currentOBS.activeScene;
+  if (!arr.length) { const item = document.createElement('option'); item.textContent = 'Connect to OBS first'; scenes.append(item); }
+}
+async function obsLaunch() {
+  const result = await window.skynz.obsLaunch();
+  if (!result.ok) toast(result.message);
+}
+async function obsConnect() {
+  const pwd = $('obs-password').value; $('obs-connect').disabled = true;
+  try {
+    const result = await window.skynz.obsConnect(pwd); $('obs-password').value = '';
+    if (!result.ok) toast(result.message);
+    renderOBS(result.status || await window.skynz.obsStatus());
+  } catch { toast('OBS connection failed.'); }
+  finally { $('obs-connect').disabled = false; }
+}
+async function obsAction(kind) {
+  if (!currentOBS.connected) return;
+  const action = kind === 'scene' ? 'scene'
+    : ((kind === 'record' ? currentOBS.recording : currentOBS.streaming) ? 'stop' : 'start');
+  if (kind === 'stream' && action === 'start' &&
+      !window.confirm('Go LIVE now to the streaming destination currently configured inside OBS Studio?')) return;
+  if (kind === 'stream' && action === 'stop' &&
+      !window.confirm('Stop the current OBS livestream?')) return;
+  const selected = kind === 'scene' ? $('obs-scenes').value : undefined;
+  try {
+    const result = await window.skynz.obsAction(kind,action,selected);
+    if (!result.ok) toast(result.message);
+    renderOBS(result.status || await window.skynz.obsStatus());
+  } catch { toast('OBS command failed.'); }
+}
 async function refresh() {
   $('refresh').disabled = true;
   try {
     const status = await window.skynz.status();
     renderCards(status.apps || {});
+    renderOBS(status.obs);
     const model = status.model;
     $('model-status').textContent = model?.ready ? model.selected : (model?.runtime ? 'No model installed' : 'Not connected');
     $('ai-pill').textContent = model?.ready ? '● CONNECTED · ' + model.selected : 'MODEL NOT READY';
@@ -52,6 +103,12 @@ async function ask() {
   } catch { $('reply').textContent = 'The local model could not respond.'; }
   finally { $('send').disabled = false; }
 }
+$('obs-open').addEventListener('click', obsLaunch);
+$('obs-connect').addEventListener('click', obsConnect);
+$('obs-refresh').addEventListener('click', async () => renderOBS(await window.skynz.obsStatus()));
+$('obs-scene').addEventListener('click', () => obsAction('scene'));
+$('obs-record').addEventListener('click', () => obsAction('record'));
+$('obs-stream').addEventListener('click', () => obsAction('stream'));
 $('refresh').addEventListener('click', refresh);
 $('send').addEventListener('click', ask);
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });

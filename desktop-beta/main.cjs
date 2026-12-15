@@ -3,6 +3,32 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const OBSWebSocket = require('obs-websocket-js').default;
+const obsClient = new OBSWebSocket();
+let obsConnected = false;
+const obsExecutable = () => {
+  const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean);
+  return roots.map(root => path.join(root, 'obs-studio', 'bin', '64bit', 'obs64.exe')).find(isFile) || null;
+};
+async function obsStatus() {
+  if (!obsConnected) return { connected: false, installed: !!obsExecutable() };
+  try {
+    const [scenes, stream, record] = await Promise.all([
+      obsClient.call('GetSceneList'), obsClient.call('GetStreamStatus'), obsClient.call('GetRecordStatus')
+    ]);
+    return {
+      connected: true, installed: !!obsExecutable(),
+      scenes: scenes.scenes.map(s => s.sceneName),
+      activeScene: scenes.currentProgramSceneName,
+      streaming: !!stream.outputActive, recording: !!record.outputActive
+    };
+  } catch {
+    obsConnected = false;
+    try { await obsClient.disconnect(); } catch {}
+    return { connected: false, installed: !!obsExecutable() };
+  }
+}
+
 
 const LOOPBACK = 'http://127.0.0.1';
 let mainWindow;
@@ -164,24 +190,25 @@ function availableApps() {
     affiliate: isFile(affiliateExe()),
     designer: isFile(optional('ai-designer', 'index.html')),
     mastering: isFile(optional('mastering-sfx', 'index.html')),
-    obs: isFile(optional('obs-tools', 'index.html'))
+    obs: true
   };
 }
 
 ipcMain.handle('skynz:status', async () => ({
   model: await startExistingOllama(),
   apps: availableApps(),
+  obs: await obsStatus(),
   platform: 'future-integration'
 }));
 
 ipcMain.handle('skynz:launch', async (_event, id) => {
   if (id === 'fgm') return launchFgm();
   if (id === 'affiliate') return launchAffiliate();
+  if (id === 'obs') return { ok: true, panel: 'obs-control' };
   const map = {
     video: ['music-video-studio', 'OPEN-SKYNZ.html'],
     designer: ['ai-designer', 'index.html'],
-    mastering: ['mastering-sfx', 'index.html'],
-    obs: ['obs-tools', 'index.html']
+    mastering: ['mastering-sfx', 'index.html']
   };
   if (!Object.hasOwn(map, id)) return { ok: false, message: 'Unknown app.' };
   const [dir, file] = map[id];
@@ -189,6 +216,49 @@ ipcMain.handle('skynz:launch', async (_event, id) => {
   if (!isFile(target)) return { ok: false, message: 'This existing app has not been added to the installer yet.' };
   openLocalPage(target);
   return { ok: true };
+});
+
+ipcMain.handle('skynz:obs-status', () => obsStatus());
+ipcMain.handle('skynz:obs-launch', async () => {
+  const exe = obsExecutable();
+  if (!exe) return { ok: false, message: 'Install OBS Studio to use the local recording and streaming controller.' };
+  try {
+    const child = spawn(exe, [], { cwd: path.dirname(exe), detached: true, stdio: 'ignore', windowsHide: false });
+    child.unref();
+    return { ok: true, message: 'OBS Studio was started.' };
+  } catch { return { ok: false, message: 'Could not start the local OBS Studio application.' }; }
+});
+ipcMain.handle('skynz:obs-connect', async (_event, password) => {
+  if (typeof password !== 'string' || password.length > 256) return {ok:false, message:'Invalid OBS password.'};
+  try {
+    if (obsConnected) return {ok:true, status:await obsStatus()};
+    await obsClient.connect('ws://127.0.0.1:4455', password);
+    obsConnected = true;
+    return {ok:true, status:await obsStatus()};
+  } catch {
+    obsConnected = false;
+    return {ok:false, message:'OBS WebSocket was not reachable or the password was incorrect. In OBS Studio, enable Tools → WebSocket Server Settings on port 4455.'};
+  }
+});
+ipcMain.handle('skynz:obs-action', async (_event, kind, action, sceneName) => {
+  if (!obsConnected) return {ok:false, message:'Connect to the local OBS WebSocket server first.'};
+  if (!['start','stop','scene'].includes(action) || !['stream','record','scene'].includes(kind))
+    return {ok:false,message:'Unsupported OBS action.'};
+  try {
+    if (kind === 'scene' && action === 'scene') {
+      if (typeof sceneName !== 'string' || sceneName.length > 200) return {ok:false, message:'Invalid scene.'};
+      const list = await obsClient.call('GetSceneList');
+      if (!list.scenes.some(s => s.sceneName === sceneName)) return {ok:false, message:'Scene does not exist.'};
+      await obsClient.call('SetCurrentProgramScene', {sceneName});
+    } else if (kind === 'stream') {
+      await obsClient.call(action === 'start' ? 'StartStream' : 'StopStream');
+    } else if (kind === 'record') {
+      await obsClient.call(action === 'start' ? 'StartRecord' : 'StopRecord');
+    } else return {ok:false,message:'Unsupported OBS action.'};
+    return {ok:true, status:await obsStatus()};
+  } catch {
+    return {ok:false,message:'OBS refused the command. Check OBS output configuration and try again.',status:await obsStatus()};
+  }
 });
 
 ipcMain.handle('skynz:chat', async (_event, userMessage) => {
@@ -229,4 +299,5 @@ app.on('before-quit', () => {
   try { fgmProcess?.kill(); } catch {}
   try { affiliateProcess?.kill(); } catch {}
   try { ollamaProcess?.kill(); } catch {}
+  try { obsClient.disconnect(); } catch {}
 });

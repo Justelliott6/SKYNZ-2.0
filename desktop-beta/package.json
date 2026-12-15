@@ -1,6 +1,6 @@
 {
   "name": "skynz-desktop-beta",
-  "version": "0.1.0-beta.4",
+  "version": "0.1.0-beta.5",
   "private": true,
   "description": "SKYNZ local Windows beta Control Center",
   "main": "main.cjs",
@@ -58,5 +58,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "SKYNZ"
     }
+  },
+  "dependencies": {
+    "obs-websocket-js": "^5.0.7"
   }
 }

@@ -38,3 +38,13 @@ The launcher checks Ollama on \`127.0.0.1:11434\`, tries to start an already ins
 
 ## Next build gate
 Recover the **existing** Affiliate Finder and Music Studio binaries/source and copy them into the expected asset folders. Verify ownership, dependencies, hash, and offline behavior. Then package all approved real apps, include a licensed local model, run Windows tests, and sign the installer.
+
+## OBS Control Center (added with beta.5)
+- OBS Studio 28+ includes built-in WebSocket server; the local controller uses obs-websocket-js over `ws://127.0.0.1:4455` only.
+- The user opens their own installed OBS, enables its WebSocket server, enters a password (never saved by SKYNZ), and controls real stream/record state and scene selection.
+- Start streaming requires an explicit confirmation. No network streaming occurs automatically.
+- **Multi-platform output is not automatically configured**: OBS must already be configured for the selected destination(s), such as via a restream provider or multi-output plugin.
+- OBS itself is **not bundled** in the unsigned installer; the Control Center is included.
+
+## Offline Video Generator option verification
+Recovered React Studio contains six selectable modes: Dancing Logo (user-selected PNG/JPG/WebP), Normal, Comedy, Silhouette, Cartoon + Lights, Comedy Silhouette. It accepts a local song, reacts to Web Audio amplitude, renders 960x540 canvas, and exports WebM with audio where Chromium MediaRecorder is supported. Not an AI text-to-video model. No standalone DAW or music visualizer is included.
