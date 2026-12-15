@@ -133,4 +133,5 @@ $('feedback-save').addEventListener('click', async () => {
 $('refresh').addEventListener('click', refresh);
 $('send').addEventListener('click', ask);
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+window.skynz.version().then(v => { $('beta-tag').textContent = 'BETA ' + v; }).catch(() => {});
 refresh();

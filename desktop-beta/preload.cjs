@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('skynz', Object.freeze({
   status: () => ipcRenderer.invoke('skynz:status'),
+  version: () => ipcRenderer.invoke('skynz:version'),
   launch: id => ipcRenderer.invoke('skynz:launch', id),
   chat: message => ipcRenderer.invoke('skynz:chat', message),
   obsStatus: () => ipcRenderer.invoke('skynz:obs-status'),

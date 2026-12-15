@@ -88,6 +88,20 @@ jobs:
           node --check main.cjs
           node --check preload.cjs
           node --check renderer.js
+          node --check build-assets/ai-designer/designer.js
+      - name: Verify all public-app binaries are actually staged
+        shell: pwsh
+        run: |
+          $needed = @(
+            'dist/FGM-Shield/FGM-Shield.exe',
+            'build-assets/music-video-studio/OPEN-SKYNZ.html',
+            'build-assets/mastering-sfx/index.html',
+            'build-assets/mastering-sfx/LICENSE.txt',
+            'build-assets/ai-designer/index.html',
+            'build-assets/ai-designer/designer.js',
+            'assets/skynz-rabbit.ico'
+          )
+          foreach ($item in $needed) { if (!(Test-Path $item)) { throw "Missing required app asset: $item" } }
       - name: Build internal unsigned Windows installer
         run: npm run dist:win
         env:

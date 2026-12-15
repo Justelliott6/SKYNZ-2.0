@@ -197,6 +197,8 @@ function availableApps() {
   };
 }
 
+ipcMain.handle('skynz:version', () => app.getVersion());
+
 ipcMain.handle('skynz:status', async () => ({
   model: await startExistingOllama(),
   apps: availableApps(),

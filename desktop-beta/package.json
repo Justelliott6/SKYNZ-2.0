@@ -1,6 +1,6 @@
 {
   "name": "skynz-desktop-beta",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.8",
   "private": true,
   "description": "SKYNZ local Windows beta Control Center",
   "main": "main.cjs",
