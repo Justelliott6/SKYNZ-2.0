@@ -6,7 +6,7 @@ This document records the owner's approved constraints. It is a release gate, no
 1. The packaged Creator Control Center must show FGM Shield, the **existing** Affiliate Finder, Music Video Studio, Creator Designer, AudioMass/mastering, and OBS as runnable tools when their actual files are installed. Do not substitute static demos or simply change a "Pending" label to "Ready".
 2. Verify each component in an actual Windows packaged build and record a launch/result, not only an existence check.
 3. Mastering must import, process, and export audio without losing output.
-4. Restore the **owner-created Music Video Generator's original look**, controls, and behavior. Preserve all six agreed modes. Do not silently replace it with the alternate offline-studio UI.
+4. Preserve the current Music Video Generator appearance, explicitly approved by the owner on December 15, 2026. Preserve all six agreed modes and working controls.
 5. Preserve the current simple Beta dashboard until core tools work. The Creator Designer should eventually be capable of visually rich pages; that is a separate upgrade after functionality is verified.
 6. Do not include the unwanted DAW or standalone visualizer.
 7. OBS must not launch a second instance if an existing one is detected; preserve the user's OBS configuration, streams and recordings.
@@ -22,5 +22,5 @@ This document records the owner's approved constraints. It is a release gate, no
 ## Security and testing
 - Preserve existing private accounts, local files, app installations and credentials. Do not automatically uninstall or overwrite them.
 - Keep source and original owner files intact. Work in isolated branches; no automatic 50-person release and no public upload.
-- For every new package: inspect the final packaged resources, run a Windows install/uninstall smoke test, verify app launches, verify export/import, check loading art visually, and compare the visual design with the original owner's generator.
+- For every new package: inspect the final packaged resources, run a Windows install/uninstall smoke test, verify app launches, verify export/import, check loading art visually, and compare the visual design with the currently approved generator.
 - Never claim production-ready from CI "success" alone. Owner acceptance is required before expanding to 50 testers.
