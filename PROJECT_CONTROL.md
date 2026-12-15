@@ -140,3 +140,13 @@ After each experiment: append outcome/evidence here, update open issues and next
 - **Protocol committed:** `desktop-beta/BETA-TEST-PROTOCOL.md` on existing `fix/beta9-launcher-and-packaging-audit-2026-12-15`, commit `64f4f17ea93492ea3e838763d0b5b0d77993988c`; owner standards append commit `d42e4b30b5f55174c75f7bff20c835560ca3f88f`. Includes frozen contributor source, exact version/hash, feedback and repeatable test checklist, consented waitlist and staged rollout.
 - **Private tester roster:** `SKYNZ-Beta-Tester-Roster.md` saved in Working SKYNZ Library. Named collaborator and staff roles, blank opt-in waitlist, test checklist, feedback template and suggested signup post. No invitations or sharing performed; no user details published.
 - **Next action:** receive the collaborator's exact candidate and build notes privately; record checksum and ownership/distribution permission; send approved candidate to volunteer tester on separate copy; review real results before touching the working installation or inviting the first small beta group. Do not rebuild the whole package.
+
+
+## 2026-12-15 — Installed generator correction checkpoint (Windows agent report)
+
+- **Session reported:** The generator-only correction was installed in the existing Beta 9 installation. Previous generator backed up and verified; only generator HTML and accompanying notices were changed.
+- **Session reported passed:** Installed Studio opened in browser, imported song and illustrated test image, opened face rig, accepted vocal-start and lip-timing controls. WebM export played with video and audible audio. Mouth closed before marked vocal onset and opened afterward in illustrated-image test.
+- **Pending:** Owner review of realistic lip sync with a real portrait; launching Studio from the existing Control Center Music Video Studio button was not confirmed. No claim of complete launch acceptance or professional-quality lip sync. Preserve the verified previous generator backup.
+- **Expected scope:** original Community Edition interface restored, later six extra modes deliberately excluded per owner decision. This is not a regression requiring those modes to be restored.
+- **Separate issue:** Historical archive remains incompletely verified because copy stopped with errors. Do not delete any original data based on that archive. Do not restart archival or reinstallation work without necessity.
+- **Resume point:** Only when owner is ready, click Music Video Studio in the existing Control Center and review photo/video quality. Do not rebuild or reinstall Beta 9, repeat completed import/export tests unnecessarily, or touch other apps. Report is supplied by the owner from their Windows agent; not independently reproduced in this session.
