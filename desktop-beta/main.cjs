@@ -116,11 +116,12 @@ async function fgmHealth() {
   } catch { return false; }
 }
 
-function openLocalPage(urlOrFile, isUrl = false) {
+function openLocalPage(urlOrFile, isUrl = false, trustedDesigner = false) {
   const win = new BrowserWindow({
     width: 1120, height: 790, minWidth: 680, minHeight: 500,
     backgroundColor: '#111827', title: 'SKYNZ Creator App',
-    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true }
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true,
+      ...(trustedDesigner ? {preload: path.join(__dirname,'preload.cjs')} : {}) }
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -216,7 +217,7 @@ ipcMain.handle('skynz:launch', async (_event, id) => {
   const [dir, file] = map[id];
   const target = optional(dir, file);
   if (!isFile(target)) return { ok: false, message: 'This existing app has not been added to the installer yet.' };
-  openLocalPage(target);
+  openLocalPage(target, false, id === 'designer');
   return { ok: true };
 });
 

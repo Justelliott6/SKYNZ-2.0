@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; connect-src 'none'">
+<title>SKYNZ Creator Page Designer</title><link rel="stylesheet" href="designer.css"><script src="designer.js" defer></script></head>
+<body><header class="top"><div><div class="brand">SKYNZ <span>CREATOR DESIGNER</span></div><h1>Build your creator page</h1><p>Design here. Preview instantly. Save everything on your own computer.</p></div><div class="topnav"><button id="save-draft">Save draft</button><button id="load-draft">Load saved</button><button id="export-html" class="primary">Export Page HTML</button></div></header>
+<main class="layout"><section class="work" aria-label="Creator page editing controls">
+<div class="section-head"><h2>Page identity</h2><span class="hint">01 / 03</span></div>
+<label for="title">Creator / page name</label><input id="title" maxlength="90" value="Your Creator Page">
+<label for="tagline">Tagline</label><input id="tagline" maxlength="140" value="Your page. Your vibe. Your stage.">
+<label for="description">About the creator</label><textarea id="description" rows="4" maxlength="1200">A space for your music, videos and community.</textarea>
+<div class="section-head"><h2>Visual style</h2><span class="hint">02 / 03</span></div>
+<div class="two"><div><label for="preset">Accent</label><select id="preset"><option value="purple">Purple</option><option value="slate">Neutral Slate</option><option value="blue">Blue</option><option value="green">Green</option></select></div>
+<div><label for="layout">Layout</label><select id="layout"><option value="broadcast">Broadcast spotlight</option><option value="editorial">Editorial</option><option value="stacked">Clean stacked</option></select></div></div>
+<label for="hero-image">Hero image (optional, stays local)</label><input type="file" id="hero-image" accept="image/png,image/jpeg,image/webp">
+<p class="hint">Use your own picture. PNG, JPG, or WebP, up to 4 MB.</p>
+<div class="section-head"><h2>Page sections</h2><span class="hint">03 / 03</span></div>
+<div class="checks"><label><input type="checkbox" id="sec-about" checked> About</label><label><input type="checkbox" id="sec-music" checked> Music</label><label><input type="checkbox" id="sec-video" checked> Video</label><label><input type="checkbox" id="sec-links" checked> Links</label><label><input type="checkbox" id="sec-broadcast" checked> Live broadcast</label></div>
+<div class="tools"><button id="export-json">Export project JSON</button><label class="import-label">Import project JSON<input type="file" id="import-json" accept=".json,application/json"></label><button id="reset">Reset</button></div>
+<div class="ai"><h2>Draft with Lippy <span class="tag">OPTIONAL LOCAL AI</span></h2><p>When an Ollama model is connected, Lippy can propose real page copy and a visual direction. You can change every field.</p><label for="ai-prompt">Describe your page</label><textarea id="ai-prompt" rows="3" maxlength="500" placeholder="Example: My outlaw country page, dark background, bold purple accents, music and livestream."></textarea><button class="primary" id="ai-draft">Draft with Lippy</button></div>
+<p id="message" role="status" aria-live="polite">All edits happen locally. No account or wallet is required.</p></section>
+<section class="preview-area"><div class="preview-head"><div><strong>LIVE PREVIEW</strong><small>What visitors will see</small></div><span>Responsive creator page</span></div><iframe id="preview" sandbox="" title="Creator page live preview" referrerpolicy="no-referrer"></iframe>
+<div class="detail">The exported HTML can be opened in a browser or imported into a future SKYNZ page builder. Live publishing, login, minting and embedded broadcast accounts are not enabled in this desktop beta.</div></section></main></body></html>

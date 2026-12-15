@@ -56,3 +56,6 @@ The Control Center includes a Save Beta Report button. A tester can enter option
 - Desktop default accent is neutral Slate, creator can choose Purple, Blue or Green. Setting is saved per PC locally using localStorage. Existing functional status notices are not affected.
 - Windows Actions bundles the original AudioMass editor from `pkalogiros/AudioMass` at the `production` branch, with its original MIT LICENSE and third-party attribution. Its EQ, compressor, effects, waveform and export features are the intended mastering/SFX functionality. No new SKYNZ DAW or standalone video visualizer is bundled.
 - AudioMass is a real recovered third-party open-source tool; SKYNZ does not claim authorship of its code. Full Windows offline operation still requires tester validation.
+
+## Local Creator Page Designer
+A standalone functional editor, located at `build-assets/ai-designer/index.html`, provides editable creator identity, tagline, description, image, 4 accent presets, 3 layouts, section selection, live sandboxed preview, local draft save/load, editable JSON import/export, and standalone HTML export. It does not publish to the SKYNZ platform. Optional Lippy drafting uses the trusted Electron preload and the already installed local model; without Ollama it remains an interactive manual designer, not a fake AI model.
