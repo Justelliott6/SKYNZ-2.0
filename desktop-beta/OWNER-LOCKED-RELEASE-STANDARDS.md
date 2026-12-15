@@ -24,3 +24,7 @@ This document records the owner's approved constraints. It is a release gate, no
 - Keep source and original owner files intact. Work in isolated branches; no automatic 50-person release and no public upload.
 - For every new package: inspect the final packaged resources, run a Windows install/uninstall smoke test, verify app launches, verify export/import, check loading art visually, and compare the visual design with the currently approved generator.
 - Never claim production-ready from CI "success" alone. Owner acceptance is required before expanding to 50 testers.
+
+## Latest integration rule — preserve contributor code
+- Owner directs that collaborator-supplied generator implementations remain intact. Work on a separate copy, never rewrite or redesign as part of integration. Modify only necessary launcher/packaging interfaces; obtain explicit approval before changes inside the independent app.
+- Follow `desktop-beta/BETA-TEST-PROTOCOL.md` for candidate comparison, volunteer testing, opt-in tester intake, budget restraint, rollback and owner acceptance. Preserve Beta 9 and do not distribute automatically.
