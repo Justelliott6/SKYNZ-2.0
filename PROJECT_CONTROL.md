@@ -237,3 +237,10 @@ After each experiment: append outcome/evidence here, update open issues and next
 ### 2026-12-17 — Clipboard acceptance PASS (owner confirmation)
 
 - Owner explicitly confirms copy and paste work in the current SKYNZ test session after the clipboard repair handoff and Studio hands-on testing. Record as user-confirmed live copy/paste PASS for the tested workflow. Exact individual app coverage, other shortcuts and independently launched native tools not specified; do not claim all-app acceptance. Retain shared repair for consolidated update; no need to repeat the confirmed test. Resume remaining Creator Designer/Studio image integration, lifecycle and final packaging checks after break. Production Beta 9 remains preserved.
+
+### 2026-12-17 — Owner's remaining beta acceptance and repair list
+
+- **Studio lyrics/captions:** align lyrics to actual vocal timing (not merely evenly distributed lines); owner reports timing display appeared briefly then disappeared. Reproduce with owner-supplied song/lyrics, investigate persistent timing controls/view and verify playback/export synchronization. Do not claim automatic alignment is implemented.
+- **Studio image integration:** owner attempted a generation but could not find the requested image. Not PASS; troubleshoot whether request completed or failed, visible status, generated preview, saved PNG/metadata and performer import. Ensure clear progress/result and accessible rediscovery; test actual use in video/export.
+- **Creator Designer:** owner has not yet tested making a custom creator page. Test full creator page workflow including local generated cover, preview, draft save/reopen and export. Do not claim completed.
+- Retain user-confirmed clipboard PASS. Staged no-demo correction still needs consolidated isolated Windows verification. Eye animation follow-up is non-blocking per owner. Verify optional image server lifecycle before packaging; five private testers initially. No full rebuild, no paid API, no installed production changes without acceptance. Preserve prior tests and assets; resume from this list.
