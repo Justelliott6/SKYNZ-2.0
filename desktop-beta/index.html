@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>SKYNZ — Creator Control Center</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="renderer.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="mark" aria-hidden="true"><img src="assets/skynz-rabbit.png" alt="" /></span><div><strong>SKYNZ</strong><small>DESKTOP BETA</small></div></div>
+      <nav aria-label="Main"><a href="#home" aria-current="page">◉ &nbsp; Control Center</a><a href="#apps">▦ &nbsp; Creator Apps</a><a href="#lippy">✦ &nbsp; Lippy Local AI</a><a href="#obs-control">▣ &nbsp; OBS Studio</a><a href="#feedback">✓ &nbsp; Beta Feedback</a><a href="#platform">◇ &nbsp; Platform Ready</a></nav>
+      <div class="sidefoot"><span class="online-dot"></span> Local-first by design <small>No cloud account needed for the desktop.</small></div>
+    </aside>
+    <main>
+      <header id="home"><span class="eyebrow">YOUR PAGE. YOUR VIBE. YOUR STAGE.</span><div class="header-right"><label class="accent-chooser" for="accent-choice">Accent
+<select id="accent-choice" aria-label="Choose SKYNZ dashboard accent color">
+<option value="slate">Slate (neutral)</option><option value="purple">Purple</option><option value="blue">Blue</option><option value="green">Green</option>
+</select></label><span class="beta" id="beta-tag">BETA</span><button id="refresh" type="button">↻ Check apps</button></div></header>
+      <section class="hero"><div class="hero-content"><div class="eyebrow">CREATOR CONTROL CENTER</div><h1>Make something<br /><em>worth sharing.</em></h1><p>One desktop. Your creative tools. Your files stay on your computer.</p><a class="cta" href="#apps">Explore creator tools <span aria-hidden="true">↗</span></a></div><div class="orb" aria-hidden="true"><span>SKYNZ</span></div></section>
+      <section class="status-row" aria-label="System status"><div><small>LOCAL AI</small><strong id="model-status">Checking…</strong></div><div><small>APPS INCLUDED</small><strong id="app-count">Checking…</strong></div><div><small>PLATFORM</small><strong>Integration reserved</strong></div></section>
+      <section id="apps" class="section-head"><div><span class="eyebrow">YOUR STUDIO</span><h2>Creator apps</h2><p>Launch installed tools directly. Unavailable apps are clearly labeled, not simulated.</p></div></section>
+      <div id="cards" class="cards" aria-live="polite"></div>
+      <section id="obs-control" class="ai-panel" aria-label="OBS Studio control center">
+        <div class="section-head"><div><span class="eyebrow">LOCAL PRODUCTION</span><h2>OBS Control Center</h2><p>Start and stop recording or streaming in your installed OBS Studio. Configured streaming destinations are managed inside OBS.</p></div><span id="obs-status" class="pill muted">NOT CONNECTED</span></div>
+        <div class="obs-panel">
+          <div class="obs-top">
+            <button type="button" id="obs-open">Open OBS Studio</button>
+            <label for="obs-password">OBS WebSocket password (not saved)</label>
+            <input id="obs-password" type="password" autocomplete="off" placeholder="Only if enabled in OBS" />
+            <button id="obs-connect" type="button">Connect</button>
+            <button id="obs-refresh" type="button">Refresh</button>
+          </div>
+          <p id="obs-message" role="status" aria-live="polite">OBS Studio 28+ includes local WebSocket controls. Enable the server in OBS under Tools → WebSocket Server Settings.</p>
+          <div class="obs-top">
+            <label for="obs-scenes">Current scene</label><select id="obs-scenes" disabled><option>Connect to OBS first</option></select>
+            <button id="obs-scene" type="button" disabled>Switch Scene</button>
+            <button id="obs-record" type="button" disabled>Start Recording</button>
+            <button id="obs-stream" type="button" disabled>Go Live</button>
+          </div>
+          <p class="small-note">Going live starts the configured OBS output. Multi-destination broadcasting requires a configured restream service or OBS multi-output plugin; it is not automatically enabled by SKYNZ.</p>
+        </div>
+      </section>
+      <section id="lippy" class="ai-panel"><div class="section-head"><div><span class="eyebrow">LOCAL INTELLIGENCE</span><h2>Meet Lippy</h2><p>Connects automatically to an existing compatible model on this PC.</p></div><span id="ai-pill" class="pill">Checking…</span></div><div class="chat"><p id="reply" role="status" aria-live="polite">Ask a question or describe what you'd like to create.</p><div class="compose"><label class="sr-only" for="prompt">Ask Lippy</label><input id="prompt" maxlength="3000" placeholder="Ask Lippy about your next creation…" /><button id="send" type="button">Ask Lippy</button></div></div></section>
+      <section id="feedback" class="ai-panel">
+        <div class="section-head"><div><span class="eyebrow">BETA TESTING</span><h2>Help improve SKYNZ</h2><p>Save an optional local test report with app availability and model detection. Nothing is uploaded automatically.</p></div></div>
+        <label for="feedback-notes">What worked? What needs fixing?</label>
+        <textarea id="feedback-notes" maxlength="3000" rows="4" style="width:100%;background:#0e1825;color:#f4f8fc;border:1px solid #425569;border-radius:10px;padding:12px;font:inherit;margin:10px 0;" placeholder="Describe any problems or suggestions."></textarea>
+        <button id="feedback-save" type="button">Save Beta Report (JSON)</button>
+        <p id="feedback-message" role="status" aria-live="polite" class="small-note">Choose where to save the report; review it before sharing with the beta team.</p>
+      </section>
+      <section id="platform" class="platform"><div><span class="eyebrow">WHAT'S NEXT</span><h2>Built for the SKYNZ platform</h2><p>Creator login, owned pages, wallet-free onboarding and minting will connect here after the platform is ready. They are not active in this desktop beta.</p></div><span class="pill muted">COMING WITH PLATFORM</span></section>
+      <footer>SKYNZ Desktop Beta · Local files, local tools, creator ownership.</footer>
+    </main>
+  </div>
+  <div id="toast" role="alert" aria-live="assertive"></div>
+</body>
+</html>
