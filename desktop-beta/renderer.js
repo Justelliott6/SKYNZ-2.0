@@ -66,8 +66,11 @@ function renderOBS(o) {
   if (!arr.length) { const item = document.createElement('option'); item.textContent = 'Connect to OBS first'; scenes.append(item); }
 }
 async function obsLaunch() {
-  const result = await window.skynz.obsLaunch();
-  if (!result.ok) toast(result.message);
+  try {
+    const result = await window.skynz.obsLaunch();
+    if (result?.message) toast(result.message);
+    if (result?.ok) renderOBS(await window.skynz.obsStatus());
+  } catch { toast('Could not check or open OBS Studio.'); }
 }
 async function obsConnect() {
   const pwd = $('obs-password').value; $('obs-connect').disabled = true;
