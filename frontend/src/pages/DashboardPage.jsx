@@ -84,6 +84,10 @@ const DashboardPage = () => {
           Create New Page
         </Link>
 
+        <Link to="/video-studio" className="inline-flex items-center gap-2 bg-cyan-300 hover:bg-cyan-200 text-slate-950 font-bold px-6 py-3 rounded-lg mb-8 ml-0 md:ml-4 transition">
+          Offline Video Studio · Dancing Logo
+        </Link>
+
         {/* Pages List */}
         <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl overflow-hidden">
           {isLoading ? (
