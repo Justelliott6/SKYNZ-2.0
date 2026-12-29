@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { audioPair, liveMouth, mouthAt, readMouth } from './studioMouth.mjs';
 
 const W = 960;
 const H = 540;
@@ -27,7 +28,7 @@ function segment(ctx, x1, y1, x2, y2, width, color) {
   ctx.stroke();
 }
 
-function dancer(ctx, time, beat, mode, colors) {
+function dancer(ctx, time, beat, mode, colors, mouth) {
   const silhouette = mode.includes('silhouette');
   const comedy = mode.includes('comedy');
   const swing = Math.sin(time * 3.5) * (16 + beat * 35);
@@ -68,13 +69,13 @@ function dancer(ctx, time, beat, mode, colors) {
     }
     ctx.fillStyle = '#4b2042';
     ctx.beginPath();
-    ctx.ellipse(0, comedy ? -124 : -136, comedy ? 25 + beat * 18 : 12, comedy ? 15 + beat * 27 : 7 + beat * 12, 0, 0, 2 * Math.PI);
+    ctx.ellipse(0, comedy ? -124 : -136, comedy ? 25 + mouth * 18 : 12, comedy ? 2 + mouth * 40 : 1.5 + mouth * 17.5, 0, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.restore();
 }
 
-function draw(canvas, time, beat, mode, palette, picture, title) {
+function draw(canvas, time, beat, mode, palette, picture, title, mouth) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const colors = PALETTES[palette] || PALETTES.neon;
@@ -136,7 +137,7 @@ function draw(canvas, time, beat, mode, palette, picture, title) {
       ctx.fillText('PNG • JPG • WebP', 480, 293);
     }
   } else {
-    dancer(ctx, time, beat, mode, colors);
+    dancer(ctx, time, beat, mode, colors, mouth);
   }
   if (title.trim()) {
     ctx.textAlign = 'left';
@@ -156,7 +157,8 @@ export default function OfflineVideoStudio() {
   const player = useRef(null);
   const graph = useRef(null);
   const recorder = useRef(null);
-  const stream = useRef(null);
+  const sourceFile = useRef(null);
+  const starting = useRef(false);
   const recordingFlag = useRef(false);
   const [mode, setMode] = useState('logo');
   const [palette, setPalette] = useState('neon');
@@ -171,19 +173,30 @@ export default function OfflineVideoStudio() {
 
   useEffect(() => {
     const frequency = new Uint8Array(256);
+    const waveform = new Float32Array(512);
     let frame;
     const tick = () => {
       const audio = player.current;
-      const t = audio && !audio.paused ? audio.currentTime : performance.now() / 1000;
+      const source = sourceFile.current;
+      const t = source && audio ? audio.currentTime : performance.now() / 1000;
+      let mouth = 0;
       let beat = 0.12 + Math.abs(Math.sin(t * 3.3)) * 0.13;
-      if (graph.current && audio && !audio.paused) {
+      if (source && graph.current && audio && !audio.paused && !audio.seeking) {
         const analyzer = graph.current.analyser;
         analyzer.getByteFrequencyData(frequency);
         let sum = 0;
         for (let i = 1; i <= 48; i++) sum += frequency[i];
         beat = limit(sum / (48 * 255) * 2.6, 0.03, 1);
+        source.beat = beat;
+        source.mouth = source.track ? mouthAt(source.track, t, recordingFlag.current)
+          : source.guide ? 0 : liveMouth(analyzer, waveform, source.mouth, t - source.last);
+        source.last = t;
       }
-      if (canvas.current) draw(canvas.current, t, beat * intensity / 100, mode, palette, logo, title);
+      if (source) {
+        beat = source.beat;
+        if (audio && !audio.ended) mouth = source.mouth;
+      }
+      if (canvas.current) draw(canvas.current, t, beat * intensity / 100, mode, palette, logo, title, mouth * intensity / 100);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -191,7 +204,10 @@ export default function OfflineVideoStudio() {
   }, [mode, palette, logo, title, intensity]);
 
   useEffect(() => () => {
-    if (recordingFlag.current && recorder.current?.state !== 'inactive') recorder.current.stop();
+    const source = sourceFile.current;
+    sourceFile.current = null;
+    if (source) URL.revokeObjectURL(source.url);
+    if (recorder.current?.state === 'recording') recorder.current.stop();
     if (graph.current) graph.current.context.close().catch(() => {});
   }, []);
 
@@ -215,14 +231,34 @@ export default function OfflineVideoStudio() {
   }
 
   function chooseAudio(event) {
-    const file = event.target.files?.[0];
-    if (!file || recordingFlag.current) return;
+    if (!event.target.files?.length || recordingFlag.current || starting.current) return;
+    const pair = audioPair(event.target.files);
+    if (!pair) {
+      setStatus('Choose one mix and optionally one aligned file ending in .vocals.wav or .guide.wav.');
+      return;
+    }
+    const { file, guide } = pair;
     if (player.current) player.current.pause();
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
-    setAudioUrl(URL.createObjectURL(file));
-    setAudioName(file.name);
+    if (sourceFile.current) URL.revokeObjectURL(sourceFile.current.url);
+    const url = URL.createObjectURL(file);
+    sourceFile.current = { file, guide, url, track: null, pending: null, last: 0, mouth: 0, beat: 0.12 };
+    setAudioUrl(url);
+    setAudioName(guide ? file.name+' · Vocal guide: '+guide.name : file.name);
     setPlaying(false);
-    setStatus('Song loaded locally. Nothing uploaded.');
+    setStatus(guide ? 'Checking vocal guide locally…' : 'Song loaded locally. Nothing uploaded.');
+  }
+
+  function prepareMouth() {
+    const source = sourceFile.current;
+    const audio = player.current;
+    if (!source || !audio || audio.currentSrc !== source.url || source.pending) return;
+    source.pending = readMouth(source.guide || source.file, audio.duration, () => sourceFile.current === source)
+      .then(track => {
+        if (sourceFile.current !== source) return;
+        source.track = track;
+        if (source.guide) setStatus(track ? 'Vocal guide ready. Only the original mix will be heard.' :
+          'Vocal guide unavailable. Select a matching guide or reselect just the mix.');
+      });
   }
 
   function chooseLogo(event) {
@@ -248,6 +284,7 @@ export default function OfflineVideoStudio() {
   }
 
   async function togglePlay() {
+    if (starting.current || recordingFlag.current) return;
     if (!audioUrl) { setStatus('Select a song first.'); return; }
     if (!player.current.paused) {
       player.current.pause();
@@ -255,12 +292,23 @@ export default function OfflineVideoStudio() {
       return;
     }
     try {
+      starting.current = true;
+      const source = sourceFile.current;
       await setupAudio();
+      if (source !== sourceFile.current) return;
+      if (source.guide) {
+        prepareMouth();
+        await source.pending;
+        if (source !== sourceFile.current) return;
+        if (!source.track) throw new Error('Check the guide duration and format, or reselect the mix alone.');
+      }
       await player.current.play();
       setPlaying(true);
       setStatus('Playing and reacting to your music—entirely offline.');
     } catch (error) {
       setStatus('Playback error: ' + error.message);
+    } finally {
+      starting.current = false;
     }
   }
 
@@ -274,28 +322,50 @@ export default function OfflineVideoStudio() {
 
   async function exportVideo() {
     if (recordingFlag.current) { stopExport(); return; }
+    if (starting.current || recorder.current) return;
     if (!audioUrl) { setStatus('Choose music before exporting.'); return; }
     if (mode === 'logo' && !logo) { setStatus('Press Select Logo and choose your logo first.'); return; }
     if (!window.MediaRecorder || !canvas.current?.captureStream) {
       setStatus('Video export requires a current desktop Chrome or Edge browser.');
       return;
     }
+    const source = sourceFile.current;
+    let media;
+    let failed = false;
     try {
+      starting.current = true;
       const audio = await setupAudio();
+      if (!source || source !== sourceFile.current) return;
+      if (player.current.readyState < 1 || player.current.currentSrc !== source.url) {
+        setStatus('Wait for the song to load before exporting.');
+        return;
+      }
+      prepareMouth();
+      if (source.pending && !source.track) {
+        setStatus('Preparing local audio…');
+        await source.pending;
+      }
+      if (source !== sourceFile.current) return;
+      if (source.guide && !source.track) throw new Error('Unable to use this guide. Check its duration or reselect the mix alone.');
       const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
         .find(type => MediaRecorder.isTypeSupported(type));
       if (!mime) throw new Error('This browser cannot export WebM video.');
       player.current.pause();
       player.current.currentTime = 0;
-      const media = canvas.current.captureStream(30);
+      source.mouth = 0;
+      source.last = 0;
+      source.beat = 0.12;
+      draw(canvas.current, 0, 0.12 * intensity / 100, mode, palette, logo, title, 0);
+      media = canvas.current.captureStream(30);
       audio.output.stream.getAudioTracks().forEach(track => media.addTrack(track));
-      stream.current = media;
       const pieces = [];
       const rec = new MediaRecorder(media, { mimeType: mime, videoBitsPerSecond: 3500000 });
       recorder.current = rec;
       rec.ondataavailable = event => { if (event.data.size) pieces.push(event.data); };
       rec.onstop = () => {
         media.getVideoTracks().forEach(track => track.stop());
+        recorder.current = null;
+        if (failed || source !== sourceFile.current) return;
         const file = new Blob(pieces, { type: mime });
         if (file.size) {
           const url = URL.createObjectURL(file);
@@ -311,16 +381,26 @@ export default function OfflineVideoStudio() {
         recordingFlag.current = false;
         setRecording(false);
       };
-      rec.onerror = () => { stopExport(); setStatus('Recording failed. Please try a different browser.'); };
+      rec.onerror = () => { failed = true; stopExport(); setStatus('Recording failed. Please try a different browser.'); };
       recordingFlag.current = true;
       setRecording(true);
       rec.start(500);
       await player.current.play();
+      if (!recordingFlag.current || recorder.current !== rec) return;
       setPlaying(true);
       setStatus('Recording the full song. Press Stop Export to end early.');
     } catch (error) {
+      if (media && !recordingFlag.current && error.name === 'AbortError') return;
+      failed = true;
+      if (recorder.current?.state !== 'recording') {
+        media?.getVideoTracks().forEach(track => track.stop());
+        recorder.current = null;
+      }
+      if (source !== sourceFile.current) return;
       stopExport();
       setStatus('Export error: ' + error.message);
+    } finally {
+      starting.current = false;
     }
   }
 
@@ -347,7 +427,7 @@ export default function OfflineVideoStudio() {
             </fieldset>
             <label className="block font-semibold">
               Select song
-              <input className="block mt-2 w-full text-sm" type="file" accept="audio/*" onChange={chooseAudio} aria-label="Select a music file" />
+              <input className="block mt-2 w-full text-sm" type="file" accept="audio/*" multiple title="Select the mix and optionally an aligned .vocals.wav file" onChange={chooseAudio} aria-label="Select a music file" />
             </label>
             {audioName && <p className="text-xs text-emerald-300 break-all">Song: {audioName}</p>}
             {mode === 'logo' && (
@@ -387,7 +467,7 @@ export default function OfflineVideoStudio() {
             <div className="p-4 text-sm text-slate-300">Video export: WebM, 960×540, 30 fps (browser support required). MP4 conversion is a separate offline step.</div>
           </section>
         </div>
-        <audio ref={player} src={audioUrl} onEnded={() => {
+        <audio ref={player} src={audioUrl} onLoadedMetadata={prepareMouth} onEnded={() => {
           setPlaying(false);
           if (recordingFlag.current) stopExport();
         }} className="hidden" preload="auto" />

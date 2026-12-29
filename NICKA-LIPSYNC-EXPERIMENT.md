@@ -18,3 +18,9 @@ The cartoon mouth is rendered using a canvas ellipse whose width/height follow t
 5. Return before/after clips plus steps, test results, and a pull request/diff. Keep all existing video modes and export functionality.
 
 **No cloud uploads, paid APIs, subscriptions, or new data collection. Do not copy SKYNZ's private Affiliate Finder source into this public branch.** The user will decide whether any new behavior belongs in a later release.
+
+## Testing the local timing experiment
+
+Select the original mix alone to drive the mouth from a smoothed audio envelope. Instruments can still trigger it. For a cleaner result, select the mix and an aligned vocal stem together in the existing song picker. Name the second file song.vocals.wav or song.guide.wav. Include the same leading and trailing silence as the mix. Only the mix plays and reaches the WebM recorder. The guide drives mouth motion and must match the mix duration within 150 ms. Local envelope analysis accepts up to ten minutes and 64 MiB per analyzed file. It does not infer individual phonemes.
+
+Run `node --test test/studioMouth.test.mjs` in frontend. Check the exported audio and picture on the target browser before distributing a build.
