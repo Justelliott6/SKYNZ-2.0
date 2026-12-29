@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { Line, Bar } from 'react-chartjs-2';
+import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -15,6 +15,8 @@ import {
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 
+import { API } from '../api';
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -28,38 +30,29 @@ ChartJS.register(
 
 const AnalyticsPage = () => {
   const { pageId } = useParams();
-  const [analytics, setAnalytics] = useState([]);
+  const [stats, setStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const { token } = useAuthStore();
 
   useEffect(() => {
-    fetchAnalytics();
-  }, [pageId]);
+    let active = true;
+    setStats(null);
+    setIsLoading(true);
+    fetch(`${API}/api/analytics/${pageId}/summary`, {headers:{Authorization:`Bearer ${token}`}})
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(data => { if (active) setStats(data); })
+      .catch(() => { if (active) toast.error('Failed to load analytics'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active=false; };
+  }, [pageId, token]);
 
-  const fetchAnalytics = async () => {
-    try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/analytics/${pageId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (!response.ok) throw new Error('Failed to fetch analytics');
-
-      const data = await response.json();
-      setAnalytics(data);
-    } catch (error) {
-      toast.error('Failed to load analytics');
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  const days = stats?.days || [];
   const chartData = {
-    labels: analytics.slice(-7).map((a, i) => `Day ${i + 1}`),
+    labels: days.map(d => new Date(d.day+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})),
     datasets: [
       {
         label: 'Page Views',
-        data: analytics.slice(-7).map(a => a.visitor_count || 0),
+        data: days.map(d => d.views),
         borderColor: '#9333ea',
         backgroundColor: 'rgba(147, 51, 234, 0.1)',
         tension: 0.4
@@ -93,6 +86,8 @@ const AnalyticsPage = () => {
 
         {isLoading ? (
           <p className="text-gray-400">Loading analytics...</p>
+        ) : !stats ? (
+          <p className="text-gray-400">Analytics unavailable.</p>
         ) : (
           <div className="space-y-6">
             {/* Stats */}
@@ -100,18 +95,18 @@ const AnalyticsPage = () => {
               <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
                 <p className="text-gray-400 text-sm">Total Views</p>
                 <p className="text-white text-3xl font-bold mt-2">
-                  {analytics.reduce((sum, a) => sum + (a.visitor_count || 0), 0)}
+                  {stats.total}
                 </p>
               </div>
               <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
-                <p className="text-gray-400 text-sm">Watch Time</p>
+                <p className="text-gray-400 text-sm">Today</p>
                 <p className="text-white text-3xl font-bold mt-2">
-                  {Math.round(analytics.reduce((sum, a) => sum + (a.watch_time || 0), 0) / 60)}h
+                  {days[6].views}
                 </p>
               </div>
               <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
                 <p className="text-gray-400 text-sm">Last 7 Days</p>
-                <p className="text-white text-3xl font-bold mt-2">{analytics.length}</p>
+                <p className="text-white text-3xl font-bold mt-2">{stats.week}</p>
               </div>
             </div>
 

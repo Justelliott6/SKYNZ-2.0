@@ -3,15 +3,8 @@ import { useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
 
-const validLink = (v) => { try { const u=new URL(v); return ['https:','http:'].includes(u.protocol)?u.href:''; } catch { return ''; } };
-const mediaLink = (v) => { try {
-  const u=new URL(v);
-  if(u.hostname==='youtu.be') return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(u.pathname.slice(1));
-  if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)&&u.pathname==='/watch') return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(u.searchParams.get('v')||'');
-  if(['youtube.com','www.youtube.com','www.youtube-nocookie.com'].includes(u.hostname)&&u.pathname.startsWith('/embed/')) return validLink(v);
-  if(u.hostname==='open.spotify.com'&&/^\/(track|playlist|album|episode)\//.test(u.pathname))return 'https://open.spotify.com/embed'+u.pathname;
-  return '';
-} catch {return '';} };
+import { validLink, mediaLink } from '../media';
+import { API } from '../api';
 const accents={emerald:'#39d99a',cyan:'#37b9ed',amber:'#f3b657',rose:'#f07b99'};
 const PublicCreatorPage = () => {
   const { handle } = useParams();
@@ -23,47 +16,35 @@ const PublicCreatorPage = () => {
   const [socket, setSocket] = useState(null);
 
   useEffect(() => {
-    fetchPage();
-    const disconnect = initializeSocket();
-    return () => disconnect && disconnect();
-  }, [handle]);
-
-  const fetchPage = async () => {
-    try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/pages/${handle}`);
-      if (!response.ok) throw new Error('Page not found');
-
-      const data = await response.json();
-      setPage(data);
-
-      // Record page view
-      await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:3000'}/api/analytics/view`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pageId: data.id })
-      });
-    } catch (error) {
-      toast.error('Page not found');
-      console.error(error);
-    } finally {
-      setIsLoading(false);
+    const controller = new AbortController();
+    setIsLoading(true);
+    setPage(null);
+    setMessages([]);
+    const connection = io(API || undefined);
+    connection.on('connect', () => connection.emit('join_page', handle));
+    connection.on('new_message', message => setMessages(old => [...old, message]));
+    setSocket(connection);
+    async function load() {
+      try {
+        const r = await fetch(`${API}/api/pages/${encodeURIComponent(handle)}`, {signal:controller.signal});
+        if (!r.ok) throw new Error('Page unavailable');
+        const view = await r.json();
+        if (controller.signal.aborted) return;
+        setPage(view);
+        // A reporting failure must never hide a valid creator page.
+        fetch(`${API}/api/analytics/view`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({pageId:view.id})
+        }).catch(() => {});
+      } catch {
+        if (!controller.signal.aborted) toast.error('Page unavailable');
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
     }
-  };
-
-  const initializeSocket = () => {
-    const newSocket = io(process.env.REACT_APP_API_URL || 'http://localhost:3000');
-    newSocket.on('connect', () => {
-      newSocket.emit('join_page', handle);
-    });
-
-    newSocket.on('new_message', (data) => {
-      setMessages(prev => [...prev, data]);
-    });
-
-    setSocket(newSocket);
-
-    return () => newSocket.disconnect();
-  };
+    load();
+    return () => { controller.abort(); connection.disconnect(); };
+  }, [handle]);
 
   const handleSendMessage = (e) => {
     e.preventDefault();

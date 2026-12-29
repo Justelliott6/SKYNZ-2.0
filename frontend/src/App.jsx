@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import useAuthStore from './store/authStore';
 
@@ -18,15 +18,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Navigation from './components/Navigation';
 
 function App() {
-  const { token, setToken } = useAuthStore();
-
-  useEffect(() => {
-    // Check for token in localStorage on app load
-    const savedToken = localStorage.getItem('skynz_token');
-    if (savedToken) {
-      setToken(savedToken);
-    }
-  }, [setToken]);
+  const restore = useAuthStore(state => state.restore);
+  useEffect(() => { restore(); }, [restore]);
 
   return (
     <Router>

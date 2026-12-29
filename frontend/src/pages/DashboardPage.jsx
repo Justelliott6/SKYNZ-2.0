@@ -4,38 +4,30 @@ import { FiPlus, FiEdit2, FiTrash2, FiEye } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 
+import { API } from '../api';
+
 const DashboardPage = () => {
   const [pages, setPages] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const { token, user } = useAuthStore();
 
+  const total = column => pages.reduce((n, page) => n + Number(page[column] || 0), 0);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    fetchPages();
-  }, []);
-
-  const fetchPages = async () => {
-    try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/pages`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (!response.ok) throw new Error('Failed to fetch pages');
-
-      const data = await response.json();
-      setPages(data);
-    } catch (error) {
-      toast.error('Failed to load pages');
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    let active = true;
+    fetch(`${API}/api/pages`, {headers:{Authorization:`Bearer ${token}`}})
+      .then(r => { if(!r.ok) throw new Error(); return r.json(); })
+      .then(data => { if(active) setPages(data); })
+      .catch(() => { if(active) { setFailed(true); toast.error('Failed to load pages'); } })
+      .finally(() => { if(active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [token]);
 
   const handleDeletePage = async (pageId) => {
     if (!window.confirm('Are you sure you want to delete this page?')) return;
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/pages/${pageId}`, {
+      const response = await fetch(`${API}/api/pages/${pageId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -63,15 +55,15 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
             <p className="text-gray-400 text-sm">Total Pages</p>
-            <p className="text-white text-3xl font-bold mt-2">{pages.length}</p>
+            <p className="text-white text-3xl font-bold mt-2">{isLoading || failed ? '—' : pages.length}</p>
           </div>
           <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
             <p className="text-gray-400 text-sm">Total Views</p>
-            <p className="text-white text-3xl font-bold mt-2">0</p>
+            <p className="text-white text-3xl font-bold mt-2">{isLoading || failed ? '—' : total('total_views')}</p>
           </div>
           <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl p-6">
-            <p className="text-gray-400 text-sm">Earnings</p>
-            <p className="text-white text-3xl font-bold mt-2">$0</p>
+            <p className="text-gray-400 text-sm">Views · Last 7 Days</p>
+            <p className="text-white text-3xl font-bold mt-2">{isLoading || failed ? '—' : total('week_views')}</p>
           </div>
         </div>
 
@@ -88,6 +80,8 @@ const DashboardPage = () => {
         <div className="bg-gradient-to-br from-purple-900/20 to-black border border-purple-500/30 rounded-xl overflow-hidden">
           {isLoading ? (
             <div className="p-8 text-center text-gray-400">Loading pages...</div>
+          ) : failed ? (
+            <div className="p-8 text-center text-gray-400">Could not load pages. Refresh to retry.</div>
           ) : pages.length === 0 ? (
             <div className="p-8 text-center">
               <p className="text-gray-400 mb-4">No pages yet. Create your first SKYNZ page!</p>
@@ -113,7 +107,7 @@ const DashboardPage = () => {
                 <tbody>
                   {pages.map((page) => (
                     <tr key={page.id} className="border-b border-purple-500/20 hover:bg-purple-900/20 transition">
-                      <td className="px-6 py-4 text-white font-semibold">{page.title}</td>
+                      <td className="px-6 py-4 text-white font-semibold"><Link to={`/analytics/${page.id}`} title="View analytics">{page.title}</Link></td>
                       <td className="px-6 py-4 text-gray-400">@{page.handle}</td>
                       <td className="px-6 py-4 text-gray-400">
                         {new Date(page.created_at).toLocaleDateString()}

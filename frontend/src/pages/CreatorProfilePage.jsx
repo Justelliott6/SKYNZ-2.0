@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 
+import { API } from '../api';
+
 const CreatorProfilePage = () => {
   const [formData, setFormData] = useState({
     name: '',
@@ -9,31 +11,18 @@ const CreatorProfilePage = () => {
     avatar_url: ''
   });
   const [isLoading, setIsLoading] = useState(false);
-  const { token, user } = useAuthStore();
+  const { token, user, setUser } = useAuthStore();
 
   useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
-    try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/creator/profile`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (!response.ok) throw new Error('Failed to fetch profile');
-
-      const data = await response.json();
-      setFormData({
-        name: data.name || '',
-        bio: data.bio || '',
-        avatar_url: data.avatar_url || ''
-      });
-    } catch (error) {
-      toast.error('Failed to load profile');
-      console.error(error);
-    }
-  };
+    let active = true;
+    fetch(`${API}/api/creator/profile`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => { if(!r.ok) throw new Error(); return r.json(); })
+      .then(profile => {
+        if (active) setFormData({name:profile.name || '', bio:profile.bio || '', avatar_url:profile.avatar_url || ''});
+      })
+      .catch(() => { if(active) toast.error('Failed to load profile'); });
+    return () => { active = false; };
+  }, [token]);
 
   const handleChange = (e) => {
     setFormData({
@@ -47,7 +36,7 @@ const CreatorProfilePage = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/creator/profile`, {
+      const response = await fetch(`${API}/api/creator/profile`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -58,6 +47,7 @@ const CreatorProfilePage = () => {
 
       if (!response.ok) throw new Error('Failed to update profile');
 
+      setUser({...user, ...await response.json()});
       toast.success('Profile updated!');
     } catch (error) {
       toast.error('Failed to update profile');

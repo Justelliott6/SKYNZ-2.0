@@ -3,22 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+import { API } from '../api';
+import { validLink as safeURL, mediaLink as embedURL } from '../media';
 const PLATFORMS = ['spotify','youtube','facebook','instagram','tiktok','twitch','soundcloud','discord','website'];
 const initial = {title:'',handle:'',description:'',platforms:[],embed_url:'',affiliate_link:'',social_links:{},theme:'emerald',second_embed_url:''};
 const colors = {emerald:'#39d99a',cyan:'#37b9ed',amber:'#f3b657',rose:'#f07b99'};
-const safeURL = (value) => { try { const u = new URL(value); return ['https:','http:'].includes(u.protocol) ? u.href : ''; } catch { return ''; } };
-const embedURL = (value) => {
-  const url=safeURL(value); if(!url) return '';
-  try {
-    const u=new URL(url);
-    if(u.hostname==='youtu.be') return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(u.pathname.slice(1));
-    if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname) && u.pathname==='/watch') return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(u.searchParams.get('v')||'');
-    if(['youtube.com','www.youtube.com','www.youtube-nocookie.com'].includes(u.hostname) && u.pathname.startsWith('/embed/')) return url;
-    if(u.hostname==='open.spotify.com' && /^\/(track|playlist|album|episode)\//.test(u.pathname)) return 'https://open.spotify.com/embed'+u.pathname;
-    return '';
-  } catch { return ''; }
-};
 const Field=({label,children})=><label className="block text-sm text-slate-300 mb-4"><span className="block mb-1.5 font-semibold">{label}</span>{children}</label>;
 const inputStyle='w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-emerald-400';
 export default function PageBuilderPage() {

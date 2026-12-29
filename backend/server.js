@@ -1,3 +1,5 @@
+import {creatorPages,creatorStats} from './creator-stats.js';
+import {serveWeb} from './web.js';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -15,7 +17,7 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: process.env.FRONTEND_URL || process.env.SKYNZ_ORIGIN || 'http://localhost:3000',
     credentials: true
   }
 });
@@ -35,6 +37,19 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) throw new Error('Set a unique JWT_SECRET of at least 32 characters in backend/.env');
 
 // ==================== AUTHENTICATION ROUTES ====================
+
+// One confirmation for both new and repeat signups. No public address list.
+app.post('/api/beta/waitlist',async (req,res)=>{
+  const email=typeof req.body?.email==='string'?req.body.email.trim().toLowerCase():'';
+  if(email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return res.status(400).json({error:'Enter a valid email address.'});
+  try {
+    await pool.query('INSERT INTO beta_waitlist(email) VALUES($1) ON CONFLICT(email) DO NOTHING',[email]);
+    res.json({saved:true});
+  } catch {
+    res.status(503).json({error:'Unable to save your place. Please try again.'});
+  }
+});
 
 // Register Creator
 app.post('/api/auth/register', async (req, res) => {
@@ -158,7 +173,7 @@ app.use('/api/ai', createAiRouter(verifyToken));
 app.get('/api/creator/profile', verifyToken, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, handle, bio, avatar_url, created_at FROM creators WHERE id = $1',
+      'SELECT id, email, name, handle, bio, avatar_url, created_at FROM creators WHERE id = $1',
       [req.creatorId]
     );
 
@@ -236,7 +251,7 @@ app.post('/api/pages', verifyToken, async (req,res) => {
 app.get('/api/pages', verifyToken, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT * FROM pages WHERE creator_id = $1 ORDER BY created_at DESC',
+      creatorPages,
       [req.creatorId]
     );
 
@@ -311,6 +326,20 @@ app.delete('/api/pages/:pageId', verifyToken, async (req, res) => {
 });
 
 // ==================== ANALYTICS ROUTES ====================
+
+// Keep the existing events endpoint for older clients.
+app.get('/api/analytics/:pageId/summary', verifyToken, async (req,res)=>{
+  const id=req.params.pageId;
+  if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))
+    return res.status(400).json({error:'Invalid page ID'});
+  try {
+    const {rows:[stats]}=await pool.query(creatorStats,[id,req.creatorId]);
+    if(!stats) return res.status(404).json({error:'Page not found'});
+    res.json({total:Number(stats.total),week:Number(stats.week),days:stats.days});
+  } catch {
+    res.status(500).json({error:'Could not load analytics'});
+  }
+});
 
 // Get Page Analytics
 app.get('/api/analytics/:pageId', verifyToken, async (req, res) => {
@@ -431,6 +460,10 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date() });
 });
 
+if (process.env.SKYNZ_WEB_ROOT) {
+  serveWeb(app,pool,process.env.SKYNZ_WEB_ROOT,process.env.SKYNZ_ORIGIN);
+}
+
 // ==================== ERROR HANDLING ====================
 
 app.use((err, req, res, next) => {
@@ -442,7 +475,7 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 
-httpServer.listen(PORT, () => {
+httpServer.listen(PORT, process.env.SKYNZ_HOST || '127.0.0.1', () => {
   console.log(`🚀 SKYNZ Backend running on port ${PORT}`);
   console.log(`📊 WebSocket server ready for real-time features`);
 });

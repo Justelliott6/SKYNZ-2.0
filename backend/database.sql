@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS pages (
   description TEXT,
   platforms JSONB DEFAULT '[]',
   embed_url VARCHAR(500),
+  second_embed_url VARCHAR(500) DEFAULT '',
+  social_links JSONB NOT NULL DEFAULT '{}'::jsonb,
+  theme VARCHAR(20) NOT NULL DEFAULT 'emerald',
   affiliate_link VARCHAR(500),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -77,3 +80,10 @@ CREATE INDEX IF NOT EXISTS idx_analytics_creator_id ON analytics(creator_id);
 CREATE INDEX IF NOT EXISTS idx_chat_messages_page_handle ON chat_messages(page_handle);
 CREATE INDEX IF NOT EXISTS idx_badges_creator_id ON badges(creator_id);
 CREATE INDEX IF NOT EXISTS idx_streaming_integrations_creator_id ON streaming_integrations(creator_id);
+
+CREATE TABLE IF NOT EXISTS beta_waitlist (
+  email VARCHAR(254) PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_creator_views ON analytics (creator_id,page_id,created_at)
+  WHERE event_type='page_view';

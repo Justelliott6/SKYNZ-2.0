@@ -8,8 +8,8 @@ A full-stack web application for creators to build their own command pages, mana
 - **SKYNZ Pages** - Create custom landing pages with embedded media and platform links
 - **Multi-Platform Integration** - Connect YouTube, Spotify, Twitch, Instagram, TikTok, Discord, Patreon, and more
 - **Live Chat** - Real-time chat on creator pages using WebSockets
-- **Analytics Dashboard** - Track page views, watch time, and visitor data
-- **NFT Badges** - Mint collectible badges on Solana blockchain
+- **Analytics Dashboard** - See page views by calendar day and all-time totals
+- **NFT Badges** - Minting is disabled in this beta
 - **Responsive Design** - Dark cyberpunk aesthetic with neon accents
 
 ## 📁 Project Structure
@@ -51,79 +51,35 @@ A full-stack web application for creators to build their own command pages, mana
 
 ## 📋 Prerequisites
 
-- Node.js 16+
+- Node.js 20+
 - PostgreSQL 12+
 - npm or yarn
 - Git
 
 ## 🚀 Installation
 
-### 1. Backend Setup
+### API and web client
 
-```bash
+Create a new PostgreSQL database for development. Set DATABASE_URL to that database in backend/.env and set JWT_SECRET to a new, random value of at least 32 characters. Never commit that file. Use PORT=3000 and FRONTEND_URL=http://localhost:3001 for this setup.
+
+```sh
 cd backend
-
-# Install dependencies
 npm install
-
-# Create .env file
-cp .env.example .env
-
-# Edit .env with your configuration
-# DATABASE_URL=postgresql://user:password@localhost:5432/skynz
-# JWT_SECRET=your-secret-key
-# SPOTIFY_API_KEY=your-spotify-key
-# YOUTUBE_API_KEY=your-youtube-key
-# etc...
-
-# Create database
-psql -U postgres -d postgres -f database.sql
-
-# Start server
+npm run migrate
 npm run dev
 ```
 
-### 2. Frontend Setup
+The migration uses DATABASE_URL for both the base tables and the additive page upgrade. It can be rerun. Back up any existing database before upgrading. To run the regression suite, point SKYNZ_TEST_DATABASE_URL at a disposable PostgreSQL database whose name ends with _test and run `node --test tests/creator.test.js` in backend.
 
-```bash
+In a second terminal from the project root, run
+
+```sh
 cd frontend
-
-# Install dependencies
 npm install
-
-# Create .env file
-cp .env.example .env
-
-# Edit .env with your API URL
-# REACT_APP_API_URL=http://localhost:3000
-
-# Start development server
-npm start
+PORT=3001 REACT_APP_API_URL=http://127.0.0.1:3000 npm start
 ```
 
-The app will open at `http://localhost:3000`
-
-## 🔑 API Keys Required
-
-Add these to your backend `.env` file:
-
-```
-# Streaming Platforms
-SPOTIFY_API_KEY=YOUR_KEY_HERE
-YOUTUBE_API_KEY=YOUR_KEY_HERE
-TWITCH_API_KEY=YOUR_KEY_HERE
-INSTAGRAM_API_KEY=YOUR_KEY_HERE
-TIKTOK_API_KEY=YOUR_KEY_HERE
-RESTREAM_API_KEY=YOUR_KEY_HERE
-
-# Blockchain
-SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
-SOLANA_PRIVATE_KEY=YOUR_PRIVATE_KEY_HERE
-
-# AWS (optional, for file uploads)
-AWS_ACCESS_KEY_ID=YOUR_KEY_HERE
-AWS_SECRET_ACCESS_KEY=YOUR_SECRET_HERE
-```
+Open http://localhost:3001. For a single-origin build, leave REACT_APP_API_URL empty, run `npm run build` in frontend and set SKYNZ_WEB_ROOT to the absolute frontend/build directory and SKYNZ_ORIGIN to the full server origin before starting the backend. The server binds to loopback by default. Set SKYNZ_HOST explicitly for another interface. Creator links served by Express include page-specific social metadata. The beta waitlist form needs the same origin or a reverse proxy to POST /api/beta/waitlist. New and repeat signups have the same response. No invitation is sent automatically.
 
 ## 📚 API Endpoints
 
@@ -148,7 +104,7 @@ AWS_SECRET_ACCESS_KEY=YOUR_SECRET_HERE
 
 ### Badges
 - `GET /api/badges` - Get creator's badges
-- `POST /api/badges/mint` - Mint new badge
+- `POST /api/badges/mint` - Returns 501 until enabled
 
 ## 🔌 WebSocket Events
 
