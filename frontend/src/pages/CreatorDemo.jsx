@@ -34,3 +34,5 @@ export default function CreatorDemo() {
     {tab==='apps'&&<div className="skdemo-grid">{[['AI assistant','Requires authorized local or hosted model connector. No simulated AI responses.'],['Analytics','Actual page views and streams require backend events and verified reporting.'],['Distribution','Partner integration pending. No releases are submitted from this demo.'],['Live broadcast','OBS / multistream integration pending.'],['Easter eggs','A few harmless discoveries are part of the creator experience.']].map(([name,desc])=><section className="skdemo-panel" key={name}><h3>{name}</h3><p>{desc}</p></section>)}</div>}
     {status&&<p role="status" className="skdemo-status">{status}</p>}{eggs>=5&&<div className="skdemo-egg" role="status">BEANS! 🐇 The rabbit was here before you. <button onClick={()=>setEggs(0)}>Close</button></div>}
     </main></div><footer className="skdemo-footer">SKYNZ Creator Demo · Browser-local draft · No real payment, ownership mint or external publishing</footer></div>;
+
+}
